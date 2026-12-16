@@ -4,9 +4,203 @@
   Estado, guardado, experiencia, niveles y progreso del modo Carrera.
 */
 
+/* C2.0.1: colección y plantilla independientes. */
+const POTENCIAS_INICIALES_C201 = ["ESP", "FRA", "JPN"];
+const PAISES_COMUNES_C201 = ["ETH", "IND", "MEX", "ROU", "AUT", "EGY", "BUL", "BIH", "COL"];
+const CAPACIDAD_C201 = 10;
+let seleccionPlantillaC201 = [];
+
+function codigosActivosC201(codigos) {
+  const validos = new Set(PAISES.filter(estaActivo).map(p => p.codigo));
+  return [...new Set(Array.isArray(codigos) ? codigos : [])].filter(c => validos.has(c));
+}
+// C2.1.4: la colección y la plantilla son independientes de la progresión deportiva.
+function haDisputadoPrimerosJuegosCarrera(carrera = estadoCarrera) {
+  return Number(carrera?.juegosDisputados || 0) > 0;
+}
+function actualizarProgresionTrasAtenasCarrera(carrera = estadoCarrera) {
+  if (!carrera) return;
+  RTGProgresionCarrera.sincronizar(carrera);
+}
+function obtenerColeccionDisponibleCarrera(carrera = estadoCarrera) {
+  return codigosActivosC201(carrera?.paisesDesbloqueados);
+}
+function obtenerPlantillaCarrera(carrera = estadoCarrera) {
+  if (!carrera) return [];
+  const coleccion = new Set(obtenerColeccionDisponibleCarrera(carrera));
+  const base = codigosActivosC201(carrera.plantillaActiva).filter(c => coleccion.has(c)).slice(0, CAPACIDAD_C201);
+  return RTGSanLuis.plantilla(carrera,base);
+}
+function validarPlantillaCarrera(codigos, carrera = estadoCarrera) {
+  if (!carrera) return false;
+  const coleccion = new Set(RTGSanLuis.elegibles(carrera));
+  const capacidad = RTGSanLuis.capacidad(carrera);
+  return Array.isArray(codigos) && codigos.length === capacidad &&
+    new Set(codigos).size === capacidad && codigos.every(c => coleccion.has(c));
+}
+// Migración aditiva: no retirar países que una Carrera antigua ya tenía disponibles.
+function normalizarPlantillaC214(carrera, guardado) {
+  const pack = codigosActivosC201(carrera.inicioProceduralC2146?.pack || [carrera.potenciaInicial, ...PAISES_COMUNES_C201]);
+  let coleccion = obtenerColeccionDisponibleCarrera(carrera);
+  if (carrera.potenciaInicial && coleccion.length < CAPACIDAD_C201) {
+    coleccion = codigosActivosC201([...coleccion, ...pack]);
+  }
+  carrera.paisesDesbloqueados = coleccion;
+  // Conservar las ventajas ya concedidas, pero cancelar el sorteo antiguo pendiente.
+  const fase = guardado.fasePlantillaC214;
+  carrera.incorporacionesParisC214 = codigosActivosC201(guardado.incorporacionesParisC214)
+    .filter(c => coleccion.includes(c)).slice(0, 2);
+  carrera.fasePlantillaC214 = fase === "activa" ? "activa" : "atenas";
+  sincronizarDesbloqueoPlantillaC2147(carrera);
+  if (carrera.potenciaInicial || haDisputadoPrimerosJuegosCarrera(carrera)) {
+    const seleccion = codigosActivosC201(carrera.plantillaActiva).filter(c=>coleccion.includes(c));
+    carrera.plantillaActiva = [...new Set([...seleccion, ...pack.filter(c => coleccion.includes(c)), ...coleccion])].slice(0, CAPACIDAD_C201);
+  }
+}
+function sincronizarDesbloqueoPlantillaC2147(carrera) {
+  if (!carrera || carrera.fasePlantillaC214 === "activa") return;
+  carrera.fasePlantillaC214 = obtenerColeccionDisponibleCarrera(carrera).length > CAPACIDAD_C201 ? "confirmacion" : "atenas";
+}
+function desbloqueoPlantillaPendienteC214(carrera = estadoCarrera) {
+  if (carrera?.fasePlantillaC214 !== "confirmacion") return false;
+  // El premio de nivel 3 se fija antes de su ruleta. Terminar su revelación
+  // antes de abrir el tutorial; no bloquear una edición ya iniciada.
+  const oferta = carrera.progresionC2117?.ofertas?.[3]?.[0];
+  if (oferta && carrera.recompensasPendientes?.includes('c2117_nivel3') && carrera.paisesDesbloqueados.includes(oferta) && !carrera.progresionC2117.resueltas[3]) return false;
+  return !RTGLegadoAnfitrion.plan(carrera) && !carrera.eventoSanLuis1904?.draft;
+}
+function guardarCambiosPlantillaC214(cambios) {
+  // Persistir primero: si falla el almacenamiento, no consumir la recompensa ni modificar la selección.
+  const candidato = {...estadoCarrera, ...cambios};
+  sincronizarDesbloqueoPlantillaC2147(candidato);
+  guardarCarrera(candidato);
+  Object.assign(estadoCarrera, cambios, {fasePlantillaC214:candidato.fasePlantillaC214});
+}
+function confirmarPlantillaCarreraC214(codigos) {
+  if (!estadoCarrera || RTGLegadoAnfitrion.enCurso() || !["confirmacion", "activa"].includes(estadoCarrera.fasePlantillaC214) ||
+      !validarPlantillaCarrera(codigos)) return false;
+  const fijo = RTGAnfitrion.oportunidad()?.codigo;
+  if (fijo && obtenerPlantillaCarrera().includes(fijo) && !codigos.includes(fijo)) return false;
+  guardarCambiosPlantillaC214({plantillaActiva: RTGSanLuis.plantillaGuardar(codigos), fasePlantillaC214: "activa"});
+  return true;
+}
+function elegirPackInicialC201(codigo) {
+  return RTGInicioCarrera.elegir(codigo);
+}
+function crearBanderaC201(pais) {
+  const contenedor = document.createElement("span");
+  contenedor.className = "bandera-c201";
+  const imagen = document.createElement("img");
+  const alternativa = document.createElement("span");
+  contenedor.append(imagen, alternativa);
+  cargarBandera(imagen, alternativa, pais);
+  return contenedor;
+}
+function abrirPackInicialC201() {
+  RTGInicioCarrera.abrir();
+}
+function abrirDesbloqueoPlantillaC214() {
+  if (!desbloqueoPlantillaPendienteC214()) return;
+  document.querySelector("#textoDesbloqueoC214").textContent = `Tu colección cuenta ahora con ${obtenerColeccionDisponibleCarrera().length} países.`;
+  mostrarPantalla(document.querySelector("#pantallaDesbloqueoPlantillaC214"));
+}
+function abrirPlantillaC201() {
+  if (!estadoCarrera || (RTGSanLuis.draftEnCurso()||RTGLegadoAnfitrion.enCurso()) || !["confirmacion", "activa"].includes(estadoCarrera.fasePlantillaC214)) return;
+  seleccionPlantillaC201 = [...obtenerPlantillaCarrera()];
+  renderizarPlantillaC201();
+  mostrarPantalla(document.querySelector("#pantallaPlantillaC201"));
+  RTGAnfitrion.previa();
+}
+function alternarPaisPlantillaC214(codigo) {
+  if (!obtenerColeccionDisponibleCarrera().includes(codigo) || RTGSanLuis.banPais(codigo)) return false;
+  if (seleccionPlantillaC201.includes(codigo)) {
+    if (RTGAnfitrion.oportunidad()?.codigo === codigo) return false;
+    seleccionPlantillaC201 = seleccionPlantillaC201.filter(c => c !== codigo);
+  } else if (seleccionPlantillaC201.length < RTGSanLuis.capacidad()) {
+    seleccionPlantillaC201.push(codigo);
+  } else return false;
+  return true;
+}
+function vaciarPlantillaC215() {
+  const fijo = RTGAnfitrion.oportunidad()?.codigo;
+  seleccionPlantillaC201 = seleccionPlantillaC201.filter(c => c === fijo);
+  renderizarPlantillaC201();
+}
+function textoSedeSiguienteC2140() {
+  const s = obtenerSedeSiguienteCarrera();
+  return s ? `${s.ciudad} ${s.anio}` : "estos Juegos";
+}
+function renderizarPlantillaC201() {
+  const activos = document.querySelector("#activosPlantillaC201");
+  const reservas = document.querySelector("#reservasPlantillaC201");
+  activos.replaceChildren(); reservas.replaceChildren();
+  const activosSet = new Set(seleccionPlantillaC201);
+  const capacidad=RTGSanLuis.capacidad();
+  document.querySelector("#textoPlantillaSanLuis1904").textContent="Elige diez países antes de los Juegos. Solo ellos entrarán en el sorteo. Tu selección se conserva hasta que decidas cambiarla.";
+  if(capacidad<CAPACIDAD_C201)document.querySelector("#textoPlantillaSanLuis1904").textContent=`Hay ${capacidad} países elegibles por la sanción vigente. Completa las plazas disponibles.`;
+  const coleccion = obtenerColeccionDisponibleCarrera();
+  const fijo = RTGAnfitrion.oportunidad()?.codigo;
+  const crearTarjeta = (codigo, enHueco) => {
+    const pais = PAISES.find(p => p.codigo === codigo);
+    const activo = activosSet.has(codigo);
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = `tarjeta-plantilla-c201${activo ? " seleccionada-c214" : ""}${enHueco ? " hueco-ocupado-c214" : ""}`;
+    const fijoActivo = activo && codigo === fijo;
+    boton.disabled = fijoActivo || Boolean(RTGSanLuis.banPais(codigo)) || (!activo && seleccionPlantillaC201.length >= capacidad);
+    if(RTGAnfitrion.esAnfitrion(codigo)) {boton.classList.add("anfitrion-c2134");boton.title="Anfitrión de los próximos Juegos";}
+    boton.setAttribute("aria-pressed", String(activo));
+    boton.setAttribute("aria-label", `${fijoActivo ? "Fijo" : activo ? "Retirar" : "Incorporar"} ${pais.nombre}`);
+    const nombre = document.createElement("strong"); nombre.textContent = pais.nombre;
+    const accion = document.createElement("small"); accion.textContent = fijoActivo ? `Fijo en ${textoSedeSiguienteC2140()}` : RTGSanLuis.etiqueta(codigo) || (activo ? "✓ Seleccionado · retirar" : "+ Incorporar");
+    boton.append(crearBanderaC201(pais), nombre, accion);
+    const objetivo=RTGRegresoEmblema.indicador(codigo);
+    if(objetivo){boton.classList.add('emblema-objetivo-c2155');const marca=document.createElement('span');marca.className='objetivo-emblema-c2155';marca.textContent=objetivo.corto;const detalle=document.createElement('small');detalle.className='detalle-emblema-c2155';detalle.textContent=objetivo.detalle;boton.append(marca,detalle);boton.setAttribute('aria-label',`${fijoActivo ? "Fijo" : activo ? "Retirar" : "Incorporar"} ${pais.nombre} · ${objetivo.detalle}`);}
+    boton.addEventListener("click", () => {
+      if (alternarPaisPlantillaC214(codigo)) renderizarPlantillaC201();
+    });
+    return boton;
+  };
+  for (let i = 0; i < capacidad; i++) {
+    const codigo = seleccionPlantillaC201[i];
+    if (codigo) activos.append(crearTarjeta(codigo, true));
+    else {
+      const hueco = document.createElement("div"); hueco.className = "hueco-vacio-c214";
+      const icono = document.createElement("span"); icono.textContent = "+"; icono.setAttribute("aria-hidden", "true");
+      const texto = document.createElement("small"); texto.textContent = `Plaza ${i + 1} libre`;
+      hueco.append(icono, texto); activos.append(hueco);
+    }
+  }
+  for (const codigo of coleccion) reservas.append(crearTarjeta(codigo, false));
+  document.querySelector("#contadorPlantillaC201").textContent = `${seleccionPlantillaC201.length} / ${capacidad} plazas`;
+  document.querySelector("#mensajePlantillaC201").textContent = seleccionPlantillaC201.length < capacidad
+    ? `Completa las ${capacidad} plazas disponibles antes de confirmar la delegación.`
+    : "Toca un país seleccionado para retirarlo y sustituirlo por otro de tu colección.";
+  document.querySelector("#guardarPlantillaC201").disabled = !validarPlantillaCarrera(seleccionPlantillaC201);
+  document.querySelector("#vaciarPlantillaC215").disabled = !seleccionPlantillaC201.some(c => c !== fijo);
+  document.querySelector("#cancelarPlantillaC201").textContent = estadoCarrera.fasePlantillaC214 === "confirmacion" ? "Volver" : "Cancelar";
+}
+function guardarPlantillaC201() {
+  const primeraConfirmacion = estadoCarrera?.fasePlantillaC214 === "confirmacion";
+  try { if (!confirmarPlantillaCarreraC214(seleccionPlantillaC201)) return false; }
+  catch (_) { return false; } // guardarCarrera ya ha comunicado el error.
+  if (primeraConfirmacion) iniciarModoCarrera();
+  else { actualizarHubCarrera(); mostrarPantalla(pantallaCarrera); }
+  return true;
+}
+function cancelarPlantillaC214() {
+  if (desbloqueoPlantillaPendienteC214()) abrirDesbloqueoPlantillaC214();
+  else { actualizarHubCarrera(); mostrarPantalla(pantallaCarrera); }
+}
+
 function iniciarModoCarrera() {
   estadoCarrera = cargarCarrera();
+  if (!estadoCarrera) { mostrarPantalla(pantallaInicio); return; }
 
+  if (!estadoCarrera.potenciaInicial || RTGInicioCarrera.pendiente(estadoCarrera)) { abrirPackInicialC201(); return; }
+  if (RTGCelebracionesCarrera.pendientes().length) { actualizarHubCarrera(); mostrarPantalla(pantallaCarrera); RTGCelebracionesCarrera.mostrar(); return; }
+  if (RTGSanLuis.mostrarFinalPendiente()) return;
+  if (desbloqueoPlantillaPendienteC214()) { abrirDesbloqueoPlantillaC214(); return; }
   actualizarHubCarrera();
 
   if (
@@ -31,44 +225,350 @@ function crearEstadoInicialCarrera() {
   );
 }
 
-function cargarCarrera() {
-  const textoGuardado =
-    localStorage.getItem(CLAVE_CARRERA);
 
-  if (!textoGuardado) {
-    const nuevaCarrera =
-      crearEstadoInicialCarrera();
+const CONTINENTES_SEDES_CARRERA = [
+  "Europa",
+  "América",
+  "Asia",
+  "África",
+  "Oceanía"
+];
 
-    guardarCarrera(nuevaCarrera);
+function obtenerSedesHistoricasCarrera() {
+  return typeof SEDES_HISTORICAS !== "undefined"
+    ? SEDES_HISTORICAS
+    : [];
+}
 
-    return nuevaCarrera;
-  }
+function obtenerSedesCandidatasCarrera() {
+  return typeof SEDES_CANDIDATAS !== "undefined"
+    ? SEDES_CANDIDATAS
+    : [];
+}
 
-  try {
-    const carreraGuardada =
-  JSON.parse(textoGuardado);
+function clonarSedeCarrera(sede) {
+  if (!sede) return null;
 
-const carreraCompletada =
-  completarEstadoCarrera(
-    carreraGuardada
+  return {
+    anio: Number(sede.anio),
+    ciudad: sede.ciudad,
+    pais: sede.pais,
+    codigoPais: sede.codigoPais,
+    continente: sede.continente
+  };
+}
+
+function obtenerHistorialSedesCarrera() {
+  const historicas = obtenerSedesHistoricasCarrera()
+    .map(clonarSedeCarrera)
+    .filter(Boolean);
+
+  const futuras = Array.isArray(estadoCarrera?.sedesFuturas)
+    ? estadoCarrera.sedesFuturas.map(clonarSedeCarrera).filter(Boolean)
+    : [];
+
+  return [...historicas, ...futuras]
+    .sort((a, b) => a.anio - b.anio);
+}
+
+function obtenerUltimaSedePorCiudad(historial, ciudad) {
+  return [...historial]
+    .reverse()
+    .find((sede) => sede.ciudad === ciudad) || null;
+}
+
+function obtenerUltimaSedePorPais(historial, codigoPais) {
+  return [...historial]
+    .reverse()
+    .find((sede) => sede.codigoPais === codigoPais) || null;
+}
+
+function obtenerUltimaSedePorContinente(historial, continente) {
+  return [...historial]
+    .reverse()
+    .find((sede) => sede.continente === continente) || null;
+}
+
+function sortearSedePonderada(candidatas) {
+  const totalPeso = candidatas.reduce(
+    (total, sede) => total + Math.max(1, Number(sede.pesoBase) || 1),
+    0
   );
 
-guardarCarrera(carreraCompletada);
+  let objetivo = Math.random() * totalPeso;
 
-return carreraCompletada;
-  } catch (error) {
-    console.warn(
-      "No se pudo leer la Carrera guardada.",
-      error
+  for (const sede of candidatas) {
+    objetivo -= Math.max(1, Number(sede.pesoBase) || 1);
+    if (objetivo <= 0) return sede;
+  }
+
+  return candidatas[candidatas.length - 1] || null;
+}
+
+function obtenerContinenteObligatorioCarrera(anio, historial) {
+  /*
+    Regla: cada continente debe albergar unos JJOO al menos cada 40 años.
+    Para África, que no tiene sede histórica, damos como punto de partida
+    el comienzo de la era futura (2036), evitando forzar África en 2036.
+  */
+  const limites = CONTINENTES_SEDES_CARRERA
+    .map((continente) => {
+      const ultima = obtenerUltimaSedePorContinente(historial, continente);
+      const ultimoAnio = ultima?.anio ?? 2036;
+
+      return {
+        continente,
+        ultimoAnio,
+        aniosSinSede: anio - ultimoAnio
+      };
+    })
+    .filter((dato) => dato.aniosSinSede >= 40)
+    .sort((a, b) => b.aniosSinSede - a.aniosSinSede);
+
+  return limites[0]?.continente || null;
+}
+
+function filtrarSedesValidasCarrera(anio, historial) {
+  const candidatas = obtenerSedesCandidatasCarrera();
+  const sedeAnterior = historial[historial.length - 1] || null;
+  const continenteObligatorio = obtenerContinenteObligatorioCarrera(
+    anio,
+    historial
+  );
+
+  let validas = candidatas.filter((sede) => {
+    const ultimaCiudad = obtenerUltimaSedePorCiudad(historial, sede.ciudad);
+    const ultimoPais = obtenerUltimaSedePorPais(historial, sede.codigoPais);
+
+    const cumpleCiudad =
+      !ultimaCiudad || anio - ultimaCiudad.anio >= 40;
+
+    const cumplePais =
+      !ultimoPais || anio - ultimoPais.anio >= 16;
+
+    const cumpleContinenteConsecutivo =
+      !sedeAnterior || sede.continente !== sedeAnterior.continente;
+
+    const cumpleContinenteObligatorio =
+      !continenteObligatorio || sede.continente === continenteObligatorio;
+
+    return (
+      cumpleCiudad &&
+      cumplePais &&
+      cumpleContinenteConsecutivo &&
+      cumpleContinenteObligatorio
+    );
+  });
+
+  // Salvaguarda técnica: si una combinación futura del dataset dejara
+  // el sorteo sin candidatas, mantenemos las reglas continentales y de
+  // ciudad, y relajamos únicamente la de país antes de bloquear Carrera.
+  if (!validas.length) {
+    validas = candidatas.filter((sede) => {
+      const ultimaCiudad = obtenerUltimaSedePorCiudad(historial, sede.ciudad);
+      const cumpleCiudad =
+        !ultimaCiudad || anio - ultimaCiudad.anio >= 40;
+      const cumpleContinenteConsecutivo =
+        !sedeAnterior || sede.continente !== sedeAnterior.continente;
+      const cumpleContinenteObligatorio =
+        !continenteObligatorio || sede.continente === continenteObligatorio;
+
+      return (
+        cumpleCiudad &&
+        cumpleContinenteConsecutivo &&
+        cumpleContinenteObligatorio
+      );
+    });
+  }
+
+  return validas;
+}
+
+// C2.1.36: candidaturas persistentes, sin modificar las sedes ya confirmadas.
+function derechoElegirSedeCarrera(c = estadoCarrera) {
+  return Boolean(c && (c.pruebaEleccionSedes === true || progresoAnfitriones(null,c) >= OBJETIVO_ANFITRIONES));
+}
+function anioSiguienteCarreraC2136(c = estadoCarrera) {
+  const h = obtenerSedesHistoricasCarrera();
+  return h[c.juegosDisputados]?.anio ?? h.at(-1).anio + 4*(c.juegosDisputados+1-h.length);
+}
+function candidatasPlausiblesCarrera(anio,historial) {
+  return filtrarSedesValidasCarrera(anio,historial).filter(s=>!['Hogwarts','Panem'].includes(s.ciudad));
+}
+function sortearCandidaturasCarrera(anio,historial) {
+  const pool=candidatasPlausiblesCarrera(anio,historial), opciones=[];
+  while(pool.length && opciones.length<3){
+    // Priorizar países distintos para que la elección tenga interés deportivo.
+    const otros=pool.filter(s=>!opciones.some(o=>o.codigoPais===s.codigoPais));
+    const s=sortearSedePonderada(otros.length?otros:pool);
+    opciones.push(clonarSedeCarrera({...s,anio}));
+    for(let i=pool.length-1;i>=0;i--)if(pool[i].ciudad===s.ciudad)pool.splice(i,1);
+  }
+  return opciones;
+}
+function prepararCandidaturasCarrera(anio) {
+  if (estadoCarrera.candidaturasSede?.anio === anio) return estadoCarrera.candidaturasSede;
+  const historial = obtenerHistorialSedesCarrera().filter(s=>s.anio<anio);
+  const opciones = sortearCandidaturasCarrera(anio,historial);
+  if(opciones.length<3) throw Error('No hay tres candidaturas válidas para esta edición.');
+  const oferta={anio,opciones};
+  guardarCambiosPlantillaC214({candidaturasSede:oferta});
+  return oferta;
+}
+function elegirSedeCarrera(indice) {
+  const oferta=estadoCarrera?.candidaturasSede;
+  if(!derechoElegirSedeCarrera() || !oferta || oferta.anio!==anioSiguienteCarreraC2136() || !Number.isInteger(indice) || !oferta.opciones[indice] || estadoCarrera.sedesFuturas.some(s=>s.anio===oferta.anio)) return false;
+  guardarCambiosPlantillaC214({sedesFuturas:[...estadoCarrera.sedesFuturas,clonarSedeCarrera(oferta.opciones[indice])],candidaturasSede:null});
+  return true;
+}
+// La candidatura marcada sigue siendo provisional hasta pulsar Jugar.
+function seleccionarCandidaturaCarrera(indice) {
+  const oferta=estadoCarrera?.candidaturasSede;
+  if(!derechoElegirSedeCarrera() || !oferta || oferta.anio!==anioSiguienteCarreraC2136() || !Number.isInteger(indice) || !oferta.opciones[indice]) return false;
+  guardarCambiosPlantillaC214({candidaturasSede:{...oferta,seleccion:indice}});
+  return true;
+}
+function resolverSedeParaJugarCarrera() {
+  if(obtenerSedeSiguienteCarrera()) return true;
+  const oferta=estadoCarrera?.candidaturasSede;
+  if(!oferta || !oferta.opciones.length) return false;
+  const indice=Number.isInteger(oferta.seleccion) ? oferta.seleccion : Math.floor(Math.random()*oferta.opciones.length);
+  return elegirSedeCarrera(indice);
+}
+function actualizarEleccionSedeCarrera() {
+  const panel=document.getElementById('panelEleccionSedeC2136'), lista=document.getElementById('opcionesSedeC2136'), aviso=document.getElementById('avisoSedesC2136');
+  if(!panel||!lista||!aviso)return;
+  const oferta=estadoCarrera.candidaturasSede, derecho=derechoElegirSedeCarrera();
+  aviso.classList.toggle('oculto',!derecho);
+  aviso.textContent=estadoCarrera.pruebaEleccionSedes?'PRUEBAS · Elección de sedes habilitada':'Potencia anfitriona · Puedes elegir las futuras sedes no fijadas.';
+  const pendiente=Boolean(derecho&&oferta&&oferta.anio===anioSiguienteCarreraC2136());
+  panel.classList.toggle('oculto',!pendiente);
+  lista.replaceChildren();
+  if(!pendiente)return;
+  document.getElementById('tituloEleccionSedeC2136').textContent=`Elige la sede de ${oferta.anio}`;
+  for(const [i,s] of oferta.opciones.entries()){
+    const b=document.createElement('button');b.type='button';b.className='boton boton-secundario candidatura-sede-c2136';
+    const titulo=document.createElement('strong');titulo.textContent=s.ciudad;
+    const detalle=document.createElement('small');detalle.textContent=`${s.pais} · ${s.continente}`;
+    b.classList.toggle('candidatura-en-coleccion',obtenerColeccionDisponibleCarrera().includes(s.codigoPais));
+    b.classList.toggle('candidatura-seleccionada',oferta.seleccion===i);
+    b.setAttribute('aria-pressed',String(oferta.seleccion===i));
+    b.append(titulo,detalle);b.onclick=()=>{try{if(seleccionarCandidaturaCarrera(i)){actualizarHubCarrera();lista.children[i]?.focus();}}catch(error){console.error(error);}};lista.append(b);
+  }
+}
+function generarSedeFuturaCarrera(anio) {
+  const historial = obtenerHistorialSedesCarrera()
+    .filter((sede) => sede.anio < anio);
+
+  const candidatasValidas = filtrarSedesValidasCarrera(anio, historial);
+  const elegida = sortearSedePonderada(candidatasValidas);
+
+  if (!elegida) {
+    console.warn(`No se pudo generar una sede válida para ${anio}.`);
+    return null;
+  }
+
+  const sedeGenerada = {
+    anio,
+    ciudad: elegida.ciudad,
+    pais: elegida.pais,
+    codigoPais: elegida.codigoPais,
+    continente: elegida.continente
+  };
+
+  estadoCarrera.sedesFuturas.push(sedeGenerada);
+  guardarCarrera(estadoCarrera);
+
+  return sedeGenerada;
+}
+
+function asegurarSedesFuturasHastaCarrera(anioObjetivo) {
+  const historicas = obtenerSedesHistoricasCarrera();
+  const ultimoHistorico = historicas[historicas.length - 1];
+
+  if (!ultimoHistorico || anioObjetivo <= ultimoHistorico.anio) return;
+
+  estadoCarrera.sedesFuturas = Array.isArray(estadoCarrera.sedesFuturas)
+    ? estadoCarrera.sedesFuturas
+    : [];
+
+  let anio = ultimoHistorico.anio + 4;
+
+  while (anio <= anioObjetivo) {
+    const yaExiste = estadoCarrera.sedesFuturas.some(
+      (sede) => Number(sede.anio) === anio
     );
 
-    const nuevaCarrera =
-      crearEstadoInicialCarrera();
-
-    guardarCarrera(nuevaCarrera);
-
-    return nuevaCarrera;
+    if (!yaExiste) {
+      if (derechoElegirSedeCarrera() && anio >= anioSiguienteCarreraC2136()) {
+        if (anio === anioSiguienteCarreraC2136()) prepararCandidaturasCarrera(anio);
+        break; // No sortear ni confirmar sedes posteriores a una decisión pendiente.
+      }
+      generarSedeFuturaCarrera(anio);
+    }
+    anio += 4;
   }
+}
+
+function obtenerSedeCarreraPorEdicion(numeroEdicion) {
+  const historicas = obtenerSedesHistoricasCarrera();
+
+  if (!numeroEdicion || numeroEdicion < 1) return null;
+
+  if (numeroEdicion <= historicas.length) {
+    return clonarSedeCarrera(historicas[numeroEdicion - 1]);
+  }
+
+  const ultimoHistorico = historicas[historicas.length - 1];
+  if (!ultimoHistorico) return null;
+
+  const desplazamiento = numeroEdicion - historicas.length;
+  const anioObjetivo = ultimoHistorico.anio + desplazamiento * 4;
+
+  asegurarSedesFuturasHastaCarrera(anioObjetivo);
+
+  return clonarSedeCarrera(
+    estadoCarrera.sedesFuturas.find(
+      (sede) => Number(sede.anio) === anioObjetivo
+    )
+  );
+}
+
+function obtenerSedeSiguienteCarrera() {
+  if (!estadoCarrera) return null;
+  return obtenerSedeCarreraPorEdicion(estadoCarrera.juegosDisputados + 1);
+}
+
+function formatearSedeCarrera(sede) {
+  return sede ? `${sede.ciudad} ${sede.anio}` : "Sede por determinar";
+}
+
+function obtenerEtiquetaEdicionCarrera(numeroEdicion, sedeConocida = null) {
+  const numero = Number(numeroEdicion);
+
+  if (!Number.isFinite(numero) || numero < 1) {
+    return "Edición desconocida";
+  }
+
+  const registro = estadoCarrera?.historialEdiciones?.find(
+    (item) => Number(item.edicion) === numero
+  );
+
+  const sede =
+    sedeConocida ||
+    registro?.sede ||
+    (typeof obtenerSedeCarreraPorEdicion === "function"
+      ? obtenerSedeCarreraPorEdicion(numero)
+      : null);
+
+  return sede?.ciudad && sede?.anio
+    ? `${sede.ciudad} ${sede.anio}`
+    : `JJOO ${numero}`;
+}
+
+function cargarCarrera() {
+  try { return RTGGuardado.cargar(); }
+  catch (error) { avisarErrorGuardado(error); return null; }
 }
 
 function completarEstadoCarrera(carrera) {
@@ -76,6 +576,10 @@ function completarEstadoCarrera(carrera) {
     ...crearEstadoInicialCarrera(),
     ...carrera
   };
+  estadoCompleto.version = RTGGuardado.VERSION;
+  estadoCompleto.capacidadPlantilla = CAPACIDAD_C201;
+  estadoCompleto.emblemCountryId = carrera.emblemCountryId || carrera.potenciaInicial || "";
+  normalizarPlantillaC214(estadoCompleto, carrera);
   estadoCompleto.personalizacionDelegacionDesbloqueada =
     carrera.personalizacionDelegacionDesbloqueada ||
     carrera.nivel >= 2;
@@ -116,171 +620,6 @@ function completarEstadoCarrera(carrera) {
     Array.isArray(carrera.recompensasPendientes)
       ? [...carrera.recompensasPendientes]
       : [];
-
-  estadoCompleto.recompensasPendientes =
-    estadoCompleto.recompensasPendientes.map(
-      (recompensa) =>
-        recompensa ===
-        "nivel_4_tiro_logros"
-          ? "nivel_4_tiro_logros"
-          : recompensa
-    );
-
-  if (
-    estadoCompleto.nivel >= 2 &&
-    !estadoCompleto.nombreDelegacion &&
-    !estadoCompleto.recompensasPendientes.includes(
-      "nombre_delegacion"
-    )
-  ) {
-    estadoCompleto.recompensasPendientes.push(
-      "nombre_delegacion"
-    );
-  }
-
-  if (
-    estadoCompleto.nivel >= 3 &&
-    !estadoCompleto.potenciaElegida &&
-    !estadoCompleto.recompensasPendientes.includes(
-      "elegir_potencia"
-    )
-  ) {
-    estadoCompleto.recompensasPendientes.push(
-      "elegir_potencia"
-    );
-  }
-
-  const recompensaNivel4Incompleta =
-    !estadoCompleto.deportesDesbloqueados.includes(
-      "tiro"
-    ) ||
-    !estadoCompleto.paisesDesbloqueados.includes(
-      "CAN"
-    ) ||
-    !estadoCompleto.logrosDesbloqueados;
-
-  if (
-    estadoCompleto.nivel >= 4 &&
-    recompensaNivel4Incompleta &&
-    !estadoCompleto.recompensasPendientes.includes(
-      "nivel_4_tiro_logros"
-    )
-  ) {
-    estadoCompleto.recompensasPendientes.push(
-      "nivel_4_tiro_logros"
-    );
-  }
-
-  const recompensaNivel5Incompleta =
-    !estadoCompleto.deporteColectivoElegido ||
-    !estadoCompleto.rerollDesbloqueado;
-
-  if (
-    estadoCompleto.nivel >= 5 &&
-    recompensaNivel5Incompleta &&
-    !estadoCompleto.recompensasPendientes.includes(
-      "elegir_deporte_colectivo"
-    )
-  ) {
-    estadoCompleto.recompensasPendientes.push(
-      "elegir_deporte_colectivo"
-    );
-  }
-
-  if (
-    estadoCompleto.nivel >= 6 &&
-    !estadoCompleto.nivel6Completado &&
-    !estadoCompleto.recompensasPendientes.includes(
-      "nivel_6_dos_paises_ciclismo"
-    )
-  ) {
-    estadoCompleto.recompensasPendientes.push(
-      "nivel_6_dos_paises_ciclismo"
-    );
-  }
-
-  if (
-    estadoCompleto.nivel >= 7 &&
-    !estadoCompleto.nivel7Completado &&
-    !estadoCompleto.recompensasPendientes.includes(
-      "nivel_7_pais_tenis_ocho"
-    )
-  ) {
-    estadoCompleto.recompensasPendientes.push(
-      "nivel_7_pais_tenis_ocho"
-    );
-  }
-
-  if (
-    estadoCompleto.nivel >= 8 &&
-    !estadoCompleto.faseBetaSuperada &&
-    !estadoCompleto.recompensasPendientes.includes(
-      "nivel_8_beta_superada"
-    )
-  ) {
-    estadoCompleto.recompensasPendientes.push(
-      "nivel_8_beta_superada"
-    );
-  }
-  estadoCompleto.recordsConExperienciaDesbloqueados =
-    Boolean(
-      carrera.recordsConExperienciaDesbloqueados
-    );
-
-  estadoCompleto.logrosDesbloqueados =
-    Boolean(carrera.logrosDesbloqueados);
-
-  if (
-    estadoCompleto.nivel >= 4 &&
-    estadoCompleto.juegosDisputados > 0 &&
-    !estadoCompleto.logrosConseguidos.includes(
-      "ceremonia_inauguracion"
-    )
-  ) {
-    estadoCompleto.logrosConseguidos.push(
-      "ceremonia_inauguracion"
-    );
-
-    estadoCompleto.detalleLogros[
-      "ceremonia_inauguracion"
-    ] = {
-      edicion: 1,
-      fecha:
-        estadoCompleto.historialEdiciones?.[0]?.fecha ||
-        new Date().toISOString()
-    };
-
-    estadoCompleto.progresoLogros[
-      "ceremonia_inauguracion"
-    ] = {
-      actual: 1,
-      objetivo: 1,
-      texto: "Completado",
-      edicion: 1
-    };
-  }
-
-  /*
-    Compatibilidad con partidas anteriores:
-    los récords dan EXP desde nivel 3,
-    los logros desde nivel 4 y el reroll
-    desde nivel 5.
-  */
-  if (estadoCompleto.nivel >= 3) {
-    estadoCompleto
-      .recordsConExperienciaDesbloqueados =
-        true;
-  }
-
-  if (estadoCompleto.nivel >= 4) {
-    estadoCompleto.logrosDesbloqueados =
-      true;
-  }
-
-  if (estadoCompleto.nivel >= 5) {
-    estadoCompleto.rerollDesbloqueado =
-      true;
-  }
 
   estadoCompleto.detalleLogros = {
     ...(carrera.detalleLogros || {})
@@ -347,6 +686,33 @@ function completarEstadoCarrera(carrera) {
       ? [...carrera.historialEdiciones]
       : [];
 
+  estadoCompleto.sedesFuturas =
+    Array.isArray(carrera.sedesFuturas)
+      ? carrera.sedesFuturas.map(clonarSedeCarrera).filter(Boolean)
+      : [];
+
+
+  // Compatibilidad: las ediciones ya jugadas en versiones anteriores
+  // recuperan su sede histórica cuando puede deducirse por número de edición.
+  const sedesHistoricas = obtenerSedesHistoricasCarrera();
+  estadoCompleto.historialEdiciones = estadoCompleto.historialEdiciones.map(
+    (edicion) => {
+      if (edicion.sede?.ciudad && edicion.sede?.anio) return edicion;
+
+      const indice = Number(edicion.edicion) - 1;
+      const sedeHistorica = sedesHistoricas[indice];
+
+      return sedeHistorica
+        ? {
+            ...edicion,
+            sede: clonarSedeCarrera(sedeHistorica),
+            anio: Number(sedeHistorica.anio),
+            ciudad: sedeHistorica.ciudad
+          }
+        : edicion;
+    }
+  );
+
   estadoCompleto.medalleroTotal = {
     oros:
       carrera.medalleroTotal?.oros || 0,
@@ -389,6 +755,8 @@ function completarEstadoCarrera(carrera) {
         progresoPais.colores?.verde || 0,
       amarillo:
         progresoPais.colores?.amarillo || 0,
+      naranja:
+        progresoPais.colores?.naranja || 0,
       rojo:
         progresoPais.colores?.rojo || 0
     };
@@ -440,26 +808,31 @@ function completarEstadoCarrera(carrera) {
     }
   });
 
-  /*
-    Compatibilidad con partidas que ya habían
-    completado la recompensa de nivel 5 antes
-    de incorporar el sistema de logros.
-  */
-  if (
-    estadoCompleto.nivel >= 5 &&
-    estadoCompleto.deporteColectivoElegido
-  ) {
-    estadoCompleto.logrosDesbloqueados = true;
-  }
-
+  migrarRecordsDeportivosC2165(estadoCompleto);
+  RTGProgresionCarrera.migrar(estadoCompleto, carrera);
+  actualizarProgresionTrasAtenasCarrera(estadoCompleto);
+  sincronizarLogroAnfitriones(estadoCompleto);
+  RTGLegadoAnfitrion.migrar(estadoCompleto);
+  RTGRegresoEmblema.migrar(estadoCompleto);
+  RTGHistorialDesarrollo.migrar(estadoCompleto);
+  RTGEntrenamiento.migrar(estadoCompleto);
+  RTGDesarrolloCarrera.migrar(estadoCompleto);
+  const premioAntes=estadoCompleto.premioMedalleroC2140b?.estado;
+  sincronizarLogrosHistoricosC2140b(estadoCompleto);
+  RTGCelebracionesCarrera.premioMigrado(estadoCompleto,premioAntes);
+  sincronizarDesbloqueoPlantillaC2147(estadoCompleto);
+  RTGPeriodico.repararInaugural(estadoCompleto);
   return estadoCompleto;
 }
 
+let registroCarreraEnCurso = false;
 function guardarCarrera(carrera) {
-  localStorage.setItem(
-    CLAVE_CARRERA,
-    JSON.stringify(carrera)
-  );
+  // Una edición se confirma de una sola vez; ni la sede ni las recompensas
+  // pueden escribir estados intermedios durante su registro.
+  sincronizarDesbloqueoPlantillaC2147(carrera);
+  if (registroCarreraEnCurso) return;
+  try { RTGGuardado.escribir(carrera); }
+  catch (error) { avisarErrorGuardado(error); throw error; }
 }
 
 function obtenerExperienciaNecesaria(nivel) {
@@ -471,110 +844,18 @@ function obtenerExperienciaNecesaria(nivel) {
 
 
 function actualizarUltimosLogrosCarrera() {
-  if (
-    !estadoCarrera.logrosDesbloqueados
-  ) {
-    ultimosLogrosCarrera.classList.add(
-      "oculto"
-    );
-
-    listaUltimosLogrosCarrera.innerHTML = "";
-    return;
-  }
-
-  ultimosLogrosCarrera.classList.remove(
-    "oculto"
-  );
-
-  const ultimosLogros =
-    LOGROS_ACTIVOS
-      .filter(
-        (logro) =>
-          estadoCarrera.logrosConseguidos.includes(
-            logro.id
-          )
-      )
-      .sort((logroA, logroB) => {
-        const detalleA =
-          estadoCarrera.detalleLogros[
-            logroA.id
-          ];
-
-        const detalleB =
-          estadoCarrera.detalleLogros[
-            logroB.id
-          ];
-
-        const edicionA =
-          detalleA?.edicion || 0;
-
-        const edicionB =
-          detalleB?.edicion || 0;
-
-        if (edicionA !== edicionB) {
-          return edicionB - edicionA;
-        }
-
-        return String(
-          detalleB?.fecha || ""
-        ).localeCompare(
-          String(detalleA?.fecha || "")
-        );
-      })
-      .slice(0, 3);
-
-  if (ultimosLogros.length === 0) {
-    listaUltimosLogrosCarrera.innerHTML = `
-      <article class="sin-logros-carrera">
-        <span>🎖️</span>
-
-        <div>
-          <strong>
-            Tu primera hazaña está por llegar
-          </strong>
-
-          <p>
-            Juega una nueva edición para empezar
-            a completar logros.
-          </p>
-        </div>
-      </article>
-    `;
-
-    return;
-  }
-
-  listaUltimosLogrosCarrera.innerHTML =
-    ultimosLogros.map((logro) => {
-      const detalle =
-        estadoCarrera.detalleLogros[
-          logro.id
-        ];
-
-      return `
-        <article class="ultimo-logro-carrera">
-          <span class="icono-ultimo-logro">
-            ${obtenerIconoCategoriaLogro(
-              logro.categoria
-            )}
-          </span>
-
-          <div>
-            <strong>${logro.nombre}</strong>
-            <p>
-              Edición ${detalle?.edicion || "—"}
-              · +${logro.experiencia} EXP
-            </p>
-          </div>
-        </article>
-      `;
-    }).join("");
+  // C2.1.47: los logros se celebran al conseguirlos y se consultan en su catálogo.
+  ultimosLogrosCarrera.classList.add("oculto");
+  listaUltimosLogrosCarrera.innerHTML = "";
 }
 
 function actualizarHubCarrera() {
+  RTGPeriodico.actualizar();
   if (!estadoCarrera) {
     return;
   }
+
+  RTGRetrocesoCarrera.actualizar();
 
   nombreDelegacionCarrera.textContent =
   estadoCarrera.nombreDelegacion ||
@@ -609,14 +890,66 @@ if (!puedeNombrarDelegacion) {
   );
 
 experienciaCarrera.textContent =
-  estadoCarrera.nivel >= 8
-    ? "Nivel 8 · máximo en fase beta"
+  estadoCarrera.nivel >= RTGProgresionCarrera.CONFIG.nivelMaximo
+    ? `Nivel ${estadoCarrera.nivel} · máximo en esta prueba`
     : `${estadoCarrera.experiencia} / ` +
       `${experienciaNecesaria} EXP`;
+
+  const maximoExperimental = RTGProgresionCarrera.CONFIG.nivelMaximo;
+  const nivelActual = estadoCarrera.nivel;
+  const nivelMaximo = nivelActual >= maximoExperimental;
+  const barraExp = progresoExperienciaCarrera;
+  barraExp.max = nivelMaximo ? 1 : experienciaNecesaria;
+  barraExp.value = nivelMaximo ? 1 : Math.max(0, Math.min(estadoCarrera.experiencia, experienciaNecesaria));
+  const recompensasSiguientes = {
+    2: "Identidad de la delegación y logros",
+    3: "Nuevo país",
+    4: "Elegir un nuevo deporte",
+    5: "Elegir un nuevo país",
+    6: "Reroll",
+    7: "Primer objetivo de Carrera",
+    8: "Ampliación del programa olímpico",
+    9: "Nuevas naciones",
+    10: "Entrenamiento",
+    11: "Ampliación estratégica del programa olímpico"
+  };
+  document.getElementById("expRestanteC2123").textContent = nivelMaximo
+    ? "Progresión disponible completada"
+    : `${Math.max(0, experienciaNecesaria - estadoCarrera.experiencia)} EXP para el nivel ${nivelActual + 1}`;
+  document.getElementById("siguienteRecompensaC2123").textContent = nivelMaximo
+    ? "Has alcanzado el último nivel disponible en esta versión."
+    : `Siguiente recompensa · Nivel ${nivelActual + 1}: ${recompensasSiguientes[nivelActual + 1]}`;
+  if (nivelMaximo) experienciaCarrera.textContent = "Nivel máximo";
+  RTGObjetivosCarrera.actualizarHub();
+  RTGLegadoAnfitrion.actualizarHub();
+  RTGDesarrolloCarrera.actualizarHub();
+  RTGRegresoEmblema.actualizarHub();
+  RTGEntrenamiento.actualizar();
+  RTGDesarrolloCarrera.actualizarActualidad();
 
   juegosDisputadosCarrera.textContent =
     estadoCarrera.juegosDisputados;
 
+
+  const sedeConfirmada = obtenerSedeSiguienteCarrera();
+  const ofertaSede = estadoCarrera.candidaturasSede;
+  const sedeSiguiente = sedeConfirmada ?? ofertaSede?.opciones[ofertaSede.seleccion];
+  actualizarEleccionSedeCarrera();
+  const sedeActualCarrera = document.querySelector("#sedeActualCarrera");
+  const detalleSedeActualCarrera = document.querySelector("#detalleSedeActualCarrera");
+
+  if (sedeActualCarrera) {
+    sedeActualCarrera.textContent = sedeSiguiente ? formatearSedeCarrera(sedeSiguiente) : estadoCarrera.candidaturasSede ? `JJOO ${estadoCarrera.candidaturasSede.anio} · por elegir` : formatearSedeCarrera(sedeSiguiente);
+  }
+
+  if (detalleSedeActualCarrera) {
+    detalleSedeActualCarrera.textContent = sedeSiguiente
+      ? `${sedeSiguiente.pais} · ${sedeSiguiente.continente}`
+      : estadoCarrera.candidaturasSede ? "Sede por determinar" : "Cronología no disponible";
+  }
+
+  document.querySelector("#botonIrSanLuis1904").disabled = estadoCarrera.juegosDisputados >= 3;
+  document.querySelector("#botonSubirNivelCarrera").disabled = estadoCarrera.nivel >= RTGProgresionCarrera.CONFIG.nivelMaximo || (RTGSanLuis.draftEnCurso()||RTGLegadoAnfitrion.enCurso());
   cantidadPaisesCarrera.textContent =
     estadoCarrera.paisesDesbloqueados.length;
 
@@ -625,6 +958,8 @@ experienciaCarrera.textContent =
 
   cantidadPaisesMenuCarrera.textContent =
     `${estadoCarrera.paisesDesbloqueados.length} desbloqueados`;
+  document.querySelector("#botonPlantillaC201").classList.toggle("oculto", estadoCarrera.fasePlantillaC214 !== "activa" || (RTGSanLuis.draftEnCurso()||RTGLegadoAnfitrion.enCurso()));
+  document.querySelector("#estadoPlantillaC201").textContent = `${obtenerPlantillaCarrera().length} / ${CAPACIDAD_C201} activos`;
 
   cantidadDeportesMenuCarrera.textContent =
     `${estadoCarrera.deportesDesbloqueados.length} desbloqueados`;
@@ -649,7 +984,7 @@ experienciaCarrera.textContent =
       `${logrosDisponibles} conseguidos`;
   } else {
     estadoMenuLogros.textContent =
-      "Se desbloquean en el nivel 4";
+      "Se desbloquean en el nivel 2";
   }
 
   actualizarUltimosLogrosCarrera();
@@ -665,15 +1000,7 @@ experienciaCarrera.textContent =
         `${totalMedallasHistoricas} medallas`
       : "Aún no hay JJOO disputados";
 
-  const porcentajeExperiencia =
-  Math.min(
-    100,
-    estadoCarrera.experiencia /
-    experienciaNecesaria *
-    100
-  );
-  progresoExperienciaCarrera.style.width =
-    `${porcentajeExperiencia}%`;
+
 }
 
 
@@ -704,10 +1031,15 @@ function completarRecompensaPendiente(
 }
 
 function mostrarSiguienteRecompensaPendiente() {
+  if (RTGCelebracionesCarrera.mostrar()) return;
+  if (estadoCarrera && !pantallaCarrera.classList.contains("oculto") && RTGPorFinGlobales.mostrarFinalPendiente()) return;
+  if (estadoCarrera && !pantallaCarrera.classList.contains("oculto") && RTGLegadoAnfitrion.mostrarFinalPendiente()) return;
+  if (desbloqueoPlantillaPendienteC214()) { abrirDesbloqueoPlantillaC214(); return; }
   if (
     !estadoCarrera ||
     estadoCarrera.recompensasPendientes.length === 0
   ) {
+    if(estadoCarrera && !pantallaCarrera.classList.contains("oculto") && !RTGAnfitrion.hub()) RTGEntrenamiento.mostrarPendiente();
     return;
   }
 
@@ -722,52 +1054,8 @@ function mostrarSiguienteRecompensaPendiente() {
     return;
   }
 
-  if (
-    siguienteRecompensa ===
-    "elegir_potencia"
-  ) {
-    abrirModalElegirPotencia();
-    return;
-  }
-
-  if (
-    siguienteRecompensa ===
-    "nivel_4_tiro_logros"
-  ) {
-    abrirModalRecompensaNivel4();
-    return;
-  }
-
-  if (
-    siguienteRecompensa ===
-    "elegir_deporte_colectivo"
-  ) {
-    abrirModalElegirDeporteColectivo();
-    return;
-  }
-
-  if (
-    siguienteRecompensa ===
-    "nivel_6_dos_paises_ciclismo"
-  ) {
-    abrirModalRecompensaNivel6();
-    return;
-  }
-
-  if (
-    siguienteRecompensa ===
-    "nivel_7_pais_tenis_ocho"
-  ) {
-    abrirModalRecompensaNivel7();
-    return;
-  }
-
-  if (
-    siguienteRecompensa ===
-    "nivel_8_beta_superada"
-  ) {
-    abrirPantallaBetaSuperada();
-  }
+  if(siguienteRecompensa===RTGObjetivosCarrera.PREMIO){RTGObjetivosCarrera.mostrarPremio();return;}
+  RTGProgresionCarrera.mostrar();
 }
 
 function abrirModalNombreDelegacion() {
@@ -815,12 +1103,8 @@ function guardarNombreDelegacion() {
     return;
   }
 
-  estadoCarrera.nombreDelegacion =
-    nombreLimpio;
-
-  completarRecompensaPendiente(
-    "nombre_delegacion"
-  );
+  try { RTGProgresionCarrera.cerrarNombre(nombreLimpio); }
+  catch (_) { return; }
 
   actualizarHubCarrera();
   cerrarModalNombreDelegacion();
@@ -832,11 +1116,9 @@ function guardarNombreDelegacion() {
 }
 
 function posponerNombreDelegacion() {
-  /*
-    Conservamos el estado pendiente para que
-    vuelva a sugerirse en otra entrada al hub.
-  */
+  try { RTGProgresionCarrera.cerrarNombre(""); } catch (_) { return; }
   cerrarModalNombreDelegacion();
+  mostrarSiguienteRecompensaPendiente();
 }
 
 
@@ -961,11 +1243,11 @@ function cerrarModalRecompensaNivel4() {
 function completarRecompensaNivel4() {
   if (
     !estadoCarrera.deportesDesbloqueados.includes(
-      "tiro"
+      "remo"
     )
   ) {
     estadoCarrera.deportesDesbloqueados.push(
-      "tiro"
+      "remo"
     );
   }
 
@@ -1089,7 +1371,7 @@ function crearCartaPaisTutorial(pais) {
     <div class="interior-carta-tutorial">
       <div class="cara-carta-tutorial reverso"><span>?</span></div>
       <div class="cara-carta-tutorial frente">
-        <img src="assets/banderas/${pais.nombre}.png" alt="Bandera de ${pais.nombre}"
+        <img src="${rutaBandera(pais.nombre)}" alt="Bandera de ${pais.nombre}"
              onerror="this.style.display='none'">
         <strong>${pais.nombre}</strong>
       </div>
@@ -1100,7 +1382,9 @@ function crearCartaPaisTutorial(pais) {
 function obtenerEmojiDeporteTutorial(
   codigoDeporte
 ) {
+  if (codigoDeporte === "saltos") return `<img src="assets/icono-saltos.png" width="1" height="1" style="width:1em;height:1em;object-fit:contain;vertical-align:-0.12em" alt="" aria-hidden="true">`;
   const emojis = {
+    hockey: "🏑",
     atletismo: "🏃",
     natacion: "🏊",
     gimnasia: "🤸",
@@ -1120,6 +1404,7 @@ function obtenerEmojiDeporteTutorial(
     tenismesa: "🏓",
     badminton: "🏸",
     rugby: "🏉",
+    esgrima: "🤺",
     tiroarco: "🏹"
   };
 
@@ -1208,7 +1493,15 @@ let codigoPaisEstadisticasSeleccionado =
 let codigoDeporteEstadisticasSeleccionado =
   "";
 
+let medalleroDeporteAmpliado = false;
+
+function reiniciarMedalleroDeporte() {
+  medalleroDeporteAmpliado = false;
+  ordenEstadisticas.medalleroDeporte = { clave: "total", direccion: "desc" };
+}
+
 const ordenEstadisticas = {
+  medalleroDeporte: { clave: "total", direccion: "desc" },
   paises: { clave: "total", direccion: "desc" },
   deportes: { clave: "total", direccion: "desc" },
   sorpresasActuacionesPositivas: { clave: "fortunaIndice", direccion: "desc" },
@@ -1233,6 +1526,8 @@ function abrirPantallaEstadisticas(seccionInicial = "resumen") {
 
   codigoPaisEstadisticasSeleccionado = "";
   codigoDeporteEstadisticasSeleccionado = "";
+  if(seccionEstadisticasActual === "records")seccionRecordsC2163="delegacion";
+  reiniciarMedalleroDeporte();
 
   filtrosEstadisticas
     .querySelectorAll(
@@ -1398,8 +1693,8 @@ function renderizarResumenEstadisticas() {
         </p>
         <h2>
           ${
-            estadoCarrera.nombreDelegacion ||
-            "Delegación sin nombre"
+            escaparTextoHistoria(estadoCarrera.nombreDelegacion ||
+            "Delegación sin nombre")
           }
         </h2>
         <p>
@@ -1455,6 +1750,8 @@ function obtenerResumenDeportesPais(
             progreso.colores?.verde || 0,
           amarillo:
             progreso.colores?.amarillo || 0,
+          naranja:
+            progreso.colores?.naranja || 0,
           rojo:
             progreso.colores?.rojo || 0
         }
@@ -1516,6 +1813,10 @@ function crearLeyendaColoresPais(
       >
         <i></i>
         ${colores.amarillo || 0}
+      </span>
+
+      <span class="color-pais naranja" title="Naranja" aria-label="Naranja: ${colores.naranja || 0}">
+        <i></i> ${colores.naranja || 0}
       </span>
 
       <span
@@ -1655,8 +1956,9 @@ function renderizarDetallePaisEstadisticas(
                         progreso.participaciones
                       : 0;
 
+                  const records=RTGDesarrolloCarrera.records(estadoCarrera,fila.codigo,deporte.codigo);
                   return `
-                    <article
+                    <article data-record-deporte-c2141="${deporte.codigo}"
                       class="tarjeta-deporte-detalle-pais ${
                         progreso.participaciones > 0
                           ? ""
@@ -1693,6 +1995,7 @@ function renderizarDetallePaisEstadisticas(
                         </span>
                       </div>
 
+                      ${records.oros?`<p class="record-combinacion-c2141">Récord de oros: ${records.oros.oros} · ${escaparDatoMedallero(records.oros.ciudad||'JJOO')} ${records.oros.anio||''}<br>Récord de medallas: ${records.medallas.oros+records.medallas.platas+records.medallas.bronces} · ${escaparDatoMedallero(records.medallas.ciudad||'JJOO')} ${records.medallas.anio||''}</p>`:''}
                       ${crearLeyendaColoresPais(
                         progreso.colores || {}
                       )}
@@ -1792,7 +2095,7 @@ function crearTarjetaHistoriaFortuna(
       <span>${titulo}</span>
       <strong>
         ${resultado.deporteNombre}
-        · Edición ${resultado.edicion}
+        · ${obtenerEtiquetaEdicionCarrera(resultado.edicion)}
       </strong>
       <p>
         🥇 ${resultado.oros}
@@ -1853,33 +2156,34 @@ function ordenarFilasEstadisticas(filas, configuracion, desempate = () => 0) {
 
 
 const PAISES_OBTENIBLES_BETA = new Set([
-  ...ESTADO_INICIAL_CARRERA.paisesDesbloqueados,
+  ...POTENCIAS_INICIALES_C201, ...PAISES_COMUNES_C201,
   "USA", "CHN", "CAN",
   "JPN", "GBR", "RSA", "ROU",
-  "FIJ", "SMR", "KEN"
+  "KEN", "BUL", "NZL"
 ]);
 
 const DEPORTES_OBTENIBLES_BETA = new Set([
   ...ESTADO_INICIAL_CARRERA.deportesDesbloqueados,
-  "tiro", "futbol", "voleibol", "waterpolo",
-  "ciclismo", "tenis"
+  "remo", "futbol", "voleibol", "waterpolo",
+  "piraguismo", "escalada"
 ]);
 
 function crearTarjetaCatalogoPais(pais) {
   const desbloqueado = estadoCarrera.paisesDesbloqueados.includes(pais.codigo);
-  const obtenible = PAISES_OBTENIBLES_BETA.has(pais.codigo);
+  const obtenible = estaActivo(pais);
   const progreso = estadoCarrera.progresoPaises[pais.codigo] || {};
   const total = obtenerTotalMedallasProgreso(progreso);
   return `<button type="button" class="tarjeta-catalogo-estadisticas pais ${desbloqueado ? "desbloqueada" : "bloqueada"} ${!obtenible ? "fuera-beta" : ""}" ${desbloqueado ? `data-codigo-pais-catalogo="${pais.codigo}"` : "disabled"} aria-label="${desbloqueado ? `Ver estadísticas de ${pais.nombre}` : `${pais.nombre}, bloqueado`}">
-    <span class="bandera-catalogo"><img src="assets/banderas/${pais.nombre}.png" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid'"><span>${pais.codigo}</span></span>
+    <span class="bandera-catalogo"><img src="${rutaBandera(pais.nombre)}" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid'"><span>${pais.codigo}</span></span>
     <strong>${pais.nombre}</strong>
-    ${desbloqueado ? `<small>${progreso.participaciones || 0} participaciones · ${total} medallas</small>` : `<small>${!obtenible ? "No disponible en esta fase beta" : "País aún no desbloqueado"}</small>`}
+    ${desbloqueado && RTGRegresoEmblema.indicador(pais.codigo) ? `<span class="objetivo-emblema-c2155">★ Objetivo activo</span><small>${RTGRegresoEmblema.indicador(pais.codigo).detalle}</small>` : ""}
+    ${desbloqueado ? `<small>${RTGSanLuis.etiqueta(pais.codigo) || (obtenerPlantillaCarrera().includes(pais.codigo) ? "En plantilla" : "En reserva")} · ${progreso.participaciones || 0} participaciones · ${total} medallas</small>` : `<small>${!obtenible ? "No disponible en esta fase beta" : "País aún no desbloqueado"}</small>`}
   </button>`;
 }
 
 function crearTarjetaCatalogoDeporte(deporte) {
   const desbloqueado = estadoCarrera.deportesDesbloqueados.includes(deporte.codigo);
-  const obtenible = DEPORTES_OBTENIBLES_BETA.has(deporte.codigo);
+  const obtenible = desbloqueado || estaActivo(deporte);
   const progreso = estadoCarrera.progresoDeportes[deporte.codigo] || {};
   const total = obtenerTotalMedallasProgreso(progreso);
   return `<button type="button" class="tarjeta-catalogo-estadisticas deporte ${desbloqueado ? "desbloqueada" : "bloqueada"} ${!obtenible ? "fuera-beta" : ""}" ${desbloqueado ? `data-codigo-deporte-catalogo="${deporte.codigo}"` : "disabled"} aria-label="${desbloqueado ? `Ver estadísticas de ${deporte.nombre}` : `${deporte.nombre}, bloqueado`}">
@@ -1891,7 +2195,7 @@ function crearTarjetaCatalogoDeporte(deporte) {
 
 function crearCatalogoPaisesEstadisticas() {
   const paises = PAISES.filter(estaActivo).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
-  return `<section class="cabecera-catalogo-estadisticas"><p class="marca">CATÁLOGO DE CARRERA</p><h2>Países</h2><p>${estadoCarrera.paisesDesbloqueados.length} de ${paises.length} desbloqueados. Los sorteos pueden hacer que algunas Carreras terminen con colecciones diferentes.</p></section><div class="rejilla-catalogo-estadisticas">${paises.map(crearTarjetaCatalogoPais).join("")}</div>`;
+  return `<section class="cabecera-catalogo-estadisticas"><p class="marca">CATÁLOGO DE CARRERA</p><h2>Países</h2><p>${estadoCarrera.paisesDesbloqueados.length} de ${paises.length} desbloqueados. ${estadoCarrera.fasePlantillaC214 === "activa" ? "Elige diez países de tu colección para la próxima edición. Los demás quedan en reserva." : "La gestión de plantilla se desbloquea cuando tu colección supera los diez países."}</p></section><div class="rejilla-catalogo-estadisticas">${paises.map(crearTarjetaCatalogoPais).join("")}</div>`;
 }
 
 function crearCatalogoDeportesEstadisticas() {
@@ -1928,12 +2232,60 @@ function abrirDetalleDeporteDesdeCatalogo(codigo) {
   renderizarDeportesEstadisticas();
 }
 
+// El historial es la fuente de verdad: incluye también países sin medallas.
+function obtenerMedalleroHistoricoDeporte(codigo, historial = estadoCarrera.historialEdiciones) {
+  const paises = new Map();
+  for (const edicion of historial || []) {
+    const presentes = new Set();
+    for (const resultado of edicion.resultados || []) {
+      if (resultado.deporteCodigo !== codigo || !resultado.paisCodigo) continue;
+      const clave = resultado.paisCodigo;
+      if (!paises.has(clave)) paises.set(clave, {
+        codigo: clave, nombre: PAISES.find(p => p.codigo === clave)?.nombre || resultado.paisNombre || clave,
+        oros: 0, platas: 0, bronces: 0, total: 0, ediciones: 0
+      });
+      const fila = paises.get(clave);
+      for (const metal of ["oros", "platas", "bronces"]) fila[metal] += Number(resultado[metal]) || 0;
+      fila.total = fila.oros + fila.platas + fila.bronces;
+      if (!presentes.has(clave)) { fila.ediciones++; presentes.add(clave); }
+    }
+  }
+  return [...paises.values()];
+}
+
+function escaparDatoMedallero(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function banderaMedalleroDeporte(codigo, nombre) {
+  const pais = PAISES.find(p => p.codigo === codigo);
+  const etiqueta = escaparDatoMedallero(codigo);
+  if (!pais) return `<span class="bandera-medallero-deporte">${etiqueta}</span>`;
+  return `<span class="bandera-medallero-deporte"><img src="${escaparDatoMedallero(rutaBandera(pais.nombre))}" alt="${escaparDatoMedallero(nombre || pais.nombre)}" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span>${etiqueta}</span></span>`;
+}
+
+function tarjetaRecordDetalleDeporte(titulo, record) {
+  if (!record) return `<article><span>${titulo}</span><strong>—</strong><small>Sin marca registrada</small></article>`;
+  const edicion = (estadoCarrera.historialEdiciones || []).find(e => e.edicion === record.edicion);
+  const sede = edicion ? [edicion.ciudad || edicion.sede?.ciudad, edicion.anio || edicion.sede?.anio].filter(Boolean).join(" ") : (record.edicion ? `Edición ${record.edicion}` : "Edición no registrada");
+  return `<article><span>${titulo}</span><strong class="valor-record-deporte">${banderaMedalleroDeporte(record.paisCodigo, record.paisNombre)} ${escaparDatoMedallero(record.valor)}</strong><small>${escaparDatoMedallero(record.paisNombre || record.paisCodigo)}<br>${escaparDatoMedallero(sede)}</small></article>`;
+}
+
+function renderizarMedalleroHistoricoDeporte(codigo) {
+  const filas = obtenerMedalleroHistoricoDeporte(codigo);
+  if (!filas.length) return `<section class="medallero-historico-deporte"><h3>Medallero histórico</h3><p class="mensaje-estadisticas-vacio">Sin participaciones todavía.</p></section>`;
+  const desempate = (a,b) => b.total-a.total || b.oros-a.oros || b.platas-a.platas || b.bronces-a.bronces || a.nombre.localeCompare(b.nombre,"es");
+  const ordenadas = ordenarFilasEstadisticas(filas, ordenEstadisticas.medalleroDeporte, desempate);
+  const visibles = ordenadas.slice(0, medalleroDeporteAmpliado ? ordenadas.length : 3);
+  return `<section class="medallero-historico-deporte"><h3>Medallero histórico</h3><div class="medallero-deporte-scroll"><table class="tabla-medallero-deporte" id="tablaMedalleroHistoricoDeporte"><thead><tr><th scope="col">País</th>${[["🥇","oros"],["🥈","platas"],["🥉","bronces"],["Total","total"],["JJOO","ediciones"]].map(([etiqueta,clave])=>`<th scope="col">${crearCabeceraOrdenableEstadisticas(etiqueta,"medalleroDeporte",clave)}</th>`).join("")}</tr></thead><tbody>${visibles.map(f=>`<tr><th scope="row"><span class="pais-medallero-deporte">${banderaMedalleroDeporte(f.codigo,f.nombre)}<span>${escaparDatoMedallero(f.nombre)}</span></span></th><td>${f.oros}</td><td>${f.platas}</td><td>${f.bronces}</td><td><strong>${f.total}</strong></td><td>${f.ediciones}</td></tr>`).join("")}</tbody></table></div>${filas.length > 3 ? `<button type="button" class="boton-medallero-deporte" data-ampliar-medallero-deporte aria-expanded="${medalleroDeporteAmpliado}" aria-controls="tablaMedalleroHistoricoDeporte">${medalleroDeporteAmpliado ? "Mostrar solo el top 3 ↑" : `Ver medallero completo (${filas.length} países) ↓`}</button>` : ""}</section>`;
+}
+
 function renderizarDetalleDeporteEstadisticas(codigo) {
   if (!codigo) return "";
   const deporte = DEPORTES.find(item=>item.codigo===codigo);
   const progreso = estadoCarrera.progresoDeportes[codigo] || {apariciones:0,oros:0,platas:0,bronces:0};
   const total = obtenerTotalMedallasProgreso(progreso);
-  return `<section class="detalle-pais-estadisticas detalle-deporte-estadisticas"><header class="cabecera-detalle-pais"><div><p class="marca">ESTADÍSTICAS DEL DEPORTE</p><h2>${deporte?.nombre || codigo}</h2><p>${progreso.apariciones || 0} apariciones · ${total} medallas</p></div><div class="medallero-detalle-pais"><span>🥇 ${progreso.oros || 0}</span><span>🥈 ${progreso.platas || 0}</span><span>🥉 ${progreso.bronces || 0}</span></div></header><div class="resumen-detalle-pais"><article><span>Récord de medallas</span><strong>${progreso.recordMedallas?.valor ?? "—"}</strong><small>${progreso.recordMedallas?.paisNombre || "Sin marca registrada"}</small></article><article><span>Récord de oros</span><strong>${progreso.recordOros?.valor ?? "—"}</strong><small>${progreso.recordOros?.paisNombre || "Sin marca registrada"}</small></article></div></section>`;
+  return `<section class="detalle-pais-estadisticas detalle-deporte-estadisticas"><header class="cabecera-detalle-pais"><div><p class="marca">ESTADÍSTICAS DEL DEPORTE</p><h2>${obtenerEmojiDeporteTutorial(codigo)} ${escaparDatoMedallero(deporte?.nombre || codigo)}</h2><p>${progreso.apariciones || 0} apariciones · ${total} medallas</p></div><div class="medallero-detalle-pais"><span>🥇 ${progreso.oros || 0}</span><span>🥈 ${progreso.platas || 0}</span><span>🥉 ${progreso.bronces || 0}</span><span>Total ${total}</span></div></header><div class="resumen-detalle-pais">${tarjetaRecordDetalleDeporte("Récord de medallas",progreso.recordMedallas)}${tarjetaRecordDetalleDeporte("Récord de oros",progreso.recordOros)}</div>${renderizarMedalleroHistoricoDeporte(codigo)}</section>`;
 }
 
 function crearCabeceraOrdenableEstadisticas(etiqueta, seccionOrden, clave) {
@@ -1960,6 +2312,7 @@ function renderizarPaisesEstadisticas() {
           azul: progreso.colores?.azul || 0,
           verde: progreso.colores?.verde || 0,
           amarillo: progreso.colores?.amarillo || 0,
+          naranja: progreso.colores?.naranja || 0,
           rojo: progreso.colores?.rojo || 0
         },
         total,
@@ -2005,6 +2358,7 @@ function renderizarPaisesEstadisticas() {
           azul: progreso.colores?.azul || 0,
           verde: progreso.colores?.verde || 0,
           amarillo: progreso.colores?.amarillo || 0,
+          naranja: progreso.colores?.naranja || 0,
           rojo: progreso.colores?.rojo || 0
         },
         deportes: progreso.deportes || {},
@@ -2017,7 +2371,7 @@ function renderizarPaisesEstadisticas() {
 
   contenidoEstadisticas.innerHTML = `
     ${renderizarDetallePaisEstadisticas(filaSeleccionada)}
-    <section class="bloque-tabla-rendimiento"><h3>Rendimiento acumulado</h3><div class="tabla-estadisticas-contenedor">
+    <section class="bloque-tabla-rendimiento"><h3>Rendimiento acumulado</h3><p class="ayuda-detalle-deporte">Pulsa «Ver medallero» para consultar los récords y el medallero histórico de cada deporte.</p><div class="tabla-estadisticas-contenedor">
       <table class="tabla-estadisticas tabla-paises-estadisticas">
         <thead><tr>
           <th>País</th>
@@ -2093,14 +2447,14 @@ function renderizarDeportesEstadisticas() {
     (a, b) => b.total - a.total || b.oros - a.oros
   );
 
-  if (filasOrdenadas.length === 0) {
+  if (filasOrdenadas.length === 0 && !codigoDeporteEstadisticasSeleccionado) {
     contenidoEstadisticas.innerHTML = `<p class="mensaje-estadisticas-vacio">Todavía no hay actuaciones de deportes registradas.</p>`;
     return;
   }
 
   contenidoEstadisticas.innerHTML = `
     ${renderizarDetalleDeporteEstadisticas(codigoDeporteEstadisticasSeleccionado)}
-    <section class="bloque-tabla-rendimiento"><h3>Rendimiento acumulado</h3><div class="tabla-estadisticas-contenedor">
+    <section class="bloque-tabla-rendimiento"><h3>Rendimiento acumulado</h3><p class="ayuda-detalle-deporte">Pulsa «Ver medallero» para consultar los récords y el medallero histórico de cada deporte.</p><div class="tabla-estadisticas-contenedor">
       <table class="tabla-estadisticas">
         <thead><tr>
           <th>Deporte</th>
@@ -2114,7 +2468,7 @@ function renderizarDeportesEstadisticas() {
         </tr></thead>
         <tbody>${filasOrdenadas.map((fila) => `
           <tr>
-            <td data-etiqueta="Deporte"><strong>${fila.nombre}</strong></td>
+            <td data-etiqueta="Deporte"><button type="button" class="enlace-detalle-deporte" data-codigo-deporte-estadisticas="${escaparDatoMedallero(fila.codigo)}" aria-expanded="${fila.codigo === codigoDeporteEstadisticasSeleccionado}" aria-label="Ver medallero histórico de ${escaparDatoMedallero(fila.nombre)}"><strong>${escaparDatoMedallero(fila.nombre)}</strong><small>${fila.codigo === codigoDeporteEstadisticasSeleccionado ? "Ocultar medallero ↑" : "Ver medallero →"}</small></button></td>
             <td data-etiqueta="Apariciones">${fila.apariciones}</td>
             <td data-etiqueta="Oros">${fila.oros}</td>
             <td data-etiqueta="Platas">${fila.platas}</td>
@@ -2128,9 +2482,17 @@ function renderizarDeportesEstadisticas() {
 }
 
 function seleccionarDeporteEstadisticas(codigo) {
+  reiniciarMedalleroDeporte();
   codigoDeporteEstadisticasSeleccionado = codigoDeporteEstadisticasSeleccionado === codigo ? "" : codigo;
   renderizarDeportesEstadisticas();
-  if (codigoDeporteEstadisticasSeleccionado) contenidoEstadisticas.querySelector(".detalle-deporte-estadisticas")?.scrollIntoView({behavior:"smooth",block:"start"});
+  if (codigoDeporteEstadisticasSeleccionado) {
+    const detalle = contenidoEstadisticas.querySelector(".detalle-deporte-estadisticas");
+    detalle?.setAttribute("tabindex", "-1");
+    detalle?.focus({preventScroll:true});
+    detalle?.scrollIntoView({behavior:"smooth",block:"start"});
+  } else {
+    contenidoEstadisticas.querySelector(`[data-codigo-deporte-estadisticas="${codigo}"]`)?.focus({preventScroll:true});
+  }
 }
 
 function crearResultadoEdicionRecord(
@@ -2176,7 +2538,7 @@ function crearResultadoEdicionRecord(
                   ${resultado.deporteNombre}
                 </strong>
                 <span>
-                  ${resultado.paisNombre}
+                  ${resultado.paisNombre}${resultado.sancionado?" · Sancionado":resultado.retirado?" · Excluido":""}
                 </span>
               </div>
 
@@ -2201,7 +2563,7 @@ function crearTarjetaRecordEstadisticas(
     return `
       <article class="tarjeta-record-estadistica vacia">
         <strong>${titulo}</strong>
-        <span>Sin marca registrada</span>
+        <span>${titulo.includes("oros")?"Sin oros todavía":"Sin medallas todavía"}</span>
       </article>
     `;
   }
@@ -2224,7 +2586,7 @@ function crearTarjetaRecordEstadisticas(
           </p>
 
           <p>
-            Edición ${record.edicion}
+            ${obtenerEtiquetaEdicionCarrera(record.edicion)}
             ${
               record.paisNombre
                 ? ` · ${record.paisNombre}`
@@ -2243,16 +2605,223 @@ function crearTarjetaRecordEstadisticas(
 }
 
 
+// C2.1.51: reconstruir las marcas históricas sin alterar estadísticas ni guardados.
+function historialRecordsLogroC2151(c, hasta){
+  const vigentes=new Map(),superados=[];
+  for(const e of c.historialEdiciones||[]){
+    if(e.edicion>hasta)break;
+    const marca=(r,deporte,tipo)=>{
+      const valor=tipo==='oros'?r.oros:r.oros+r.platas+r.bronces;
+      if(!Number.isFinite(valor))return;
+      const k=`${deporte}_${tipo}`,prev=vigentes.get(k);
+      if(deporte&&!prev&&valor<=0)return;
+      const nueva={deporte,tipo,valor,paisCodigo:r.paisCodigo||'',pais:r.paisNombre||PAISES.find(p=>p.codigo===r.paisCodigo)?.nombre||r.paisCodigo||e.nombreDelegacion||'Delegación',edicion:e.edicion,sede:e.sede||{ciudad:e.ciudad,anio:e.anio},oros:r.oros,platas:r.platas,bronces:r.bronces,defensas:0};
+      if(!prev||valor>prev.valor){
+        if(prev)superados.push({...prev,superado:e.edicion,nueva:{...nueva}});
+        vigentes.set(k,nueva);
+      }else if(deporte){prev.defensas++;prev.ultimaDefensa=e.edicion;}
+    };
+    for(const r of e.resultados||[]){
+      if(r.sancionado||r.retirado)continue;
+      for(const tipo of ['oros','medallas'])marca(r,r.deporteCodigo,tipo);
+    }
+    for(const tipo of ['oros','medallas'])marca(e,'',tipo);
+  }
+  return {actuales:[...vigentes.values()],superados};
+}
+// Reconstrucción estricta: la primera marca positiva no es una superación.
+function migrarRecordsDeportivosC2165(c){
+  if(c.recordsPositivosC2165===true)return;
+  const {actuales,superados}=historialRecordsLogroC2151(c,c.juegosDisputados);
+  for(const p of Object.values(c.progresoDeportes||{})){p.recordMedallas=null;p.recordOros=null;}
+  for(const x of actuales.filter(x=>x.deporte)){
+    const p=c.progresoDeportes[x.deporte];if(!p)continue;
+    const e=c.historialEdiciones[x.edicion-1];
+    p[x.tipo==='oros'?'recordOros':'recordMedallas']={valor:x.valor,edicion:x.edicion,nombreDelegacion:e.nombreDelegacion||c.nombreDelegacion||'',fecha:e.fecha||'',paisCodigo:x.paisCodigo,paisNombre:x.pais,oros:x.oros,platas:x.platas,bronces:x.bronces,defensas:x.defensas};
+  }
+  if(c.estadisticasLogros){
+    c.estadisticasLogros.maxDefensasRecordDeportivo=Math.max(0,...[...actuales,...superados].filter(x=>x.deporte).map(x=>x.defensas));
+    c.estadisticasLogros.maxAntiguedadRecordSuperado=Math.max(0,...superados.filter(x=>x.deporte).map(x=>x.defensas));
+  }
+  const grupos={};for(const x of superados)grupos[x.superado]=(grupos[x.superado]||0)+1;
+  for(const l of LOGROS.filter(l=>['defensas_record_deportivo','superar_record_antiguo','records_minimos_edicion'].includes(l.tipo))){
+    if(c.logrosConseguidos.includes(l.id))continue;
+    const n=l.tipo==='defensas_record_deportivo'?c.estadisticasLogros?.maxDefensasRecordDeportivo||0:l.tipo==='superar_record_antiguo'?c.estadisticasLogros?.maxAntiguedadRecordSuperado||0:Math.max(0,...Object.values(grupos));
+    c.progresoLogros[l.id]={actual:Math.min(n,l.objetivo),objetivo:l.objetivo,texto:`${n} / ${l.objetivo} ${l.tipo==='records_minimos_edicion'?'récords':l.tipo==='defensas_record_deportivo'?'defensas':'apariciones'}`,edicion:c.juegosDisputados};
+  }
+  c.recordsPositivosC2165=true;
+}
+function candidatosRecordLogroC2142(logro,c=estadoCarrera){
+  const edicionLogro=c.detalleLogros?.[logro.id]?.edicion;
+  const hasta=edicionLogro??c.juegosDisputados;
+  const {actuales,superados}=historialRecordsLogroC2151(c,hasta);
+  const porDefensas=(a,b)=>b.defensas-a.defensas;
+  switch(logro.tipo){
+    case 'defensas_record_deportivo': {
+      const todos=[...actuales,...superados].filter(x=>x.deporte);
+      // Al alcanzar el logro la marca debe seguir vigente: un récord batido
+      // en esa edición no suma otra defensa. En guardados anteriores se
+      // admite el máximo histórico ya registrado, sin inventar una marca.
+      if(edicionLogro){
+        const validos=actuales.filter(x=>x.deporte&&x.defensas>=logro.objetivo);
+        if(validos.length){const exactos=validos.filter(x=>x.defensas===logro.objetivo&&x.ultimaDefensa===hasta);return (exactos.length?exactos:validos).sort(porDefensas);}
+        return todos.filter(x=>x.defensas>=logro.objetivo).sort(porDefensas);
+      }
+      return todos.sort(porDefensas).slice(0,4);
+    }
+    case 'superar_record_antiguo': {
+      const batidos=superados.filter(x=>x.deporte);
+      if(edicionLogro){
+        const validos=batidos.filter(x=>x.defensas>=logro.objetivo);
+        const exactos=validos.filter(x=>x.superado===hasta);
+        return (exactos.length?exactos:validos.sort((a,b)=>b.superado-a.superado).slice(0,1)).sort(porDefensas);
+      }
+      return batidos.length?batidos.sort(porDefensas).slice(0,4):actuales.filter(x=>x.deporte).sort(porDefensas).slice(0,4);
+    }
+    case 'records_minimos_edicion': {
+      if(edicionLogro)return superados.filter(x=>x.superado===hasta);
+      const grupos=new Map();for(const x of superados){if(!grupos.has(x.superado))grupos.set(x.superado,[]);grupos.get(x.superado).push(x);}
+      return [...grupos.values()].sort((a,b)=>b.length-a.length||b[0].superado-a[0].superado)[0]||[];
+    }
+    case 'records_globales_batidos': {
+      const cantidad=edicionLogro?logro.objetivo:(c.estadisticasLogros?.[logro.record==='oros'?'recordsGlobalesOrosBatidos':'recordsGlobalesMedallasBatidos']||0);
+      return cantidad?superados.filter(x=>!x.deporte&&x.tipo===logro.record).slice(-cantidad):[];
+    }
+    default:return [];
+  }
+}
+function detalleRecordDefensaC2150(logro, filtro = () => true){
+  // El mismo desplegable se usa para todos los logros de récords, en el
+  // catálogo y en la celebración. El nombre se conserva por compatibilidad.
+  if(!['defensas_record_deportivo','superar_record_antiguo','records_minimos_edicion','records_globales_batidos'].includes(logro.tipo))return '';
+  const candidatos=candidatosRecordLogroC2142(logro).filter(filtro);if(!candidatos.length)return '';
+  const esc=escaparDatoMedallero;
+  const conseguido=!!estadoCarrera.detalleLogros?.[logro.id]?.edicion;
+  const defensa=logro.tipo==='defensas_record_deportivo';
+  const tarjeta=(x,etiqueta,clase='')=>`<div class="marca-record-c2151 ${clase}">
+      <span class="etiqueta-record-c2151">${etiqueta}</span>
+      <div class="pais-record-c2151">${x.paisCodigo?banderaMedalleroDeporte(x.paisCodigo,x.pais):''}<span>${esc(x.pais)}</span></div>
+      <strong class="valor-record-c2151">${esc(x.valor)} <small>${esc(x.tipo)}</small></strong>
+      <div class="metales-record-c2151"><span aria-label="${x.oros} oros">🥇 ${esc(x.oros)}</span><span aria-label="${x.platas} platas">🥈 ${esc(x.platas)}</span><span aria-label="${x.bronces} bronces">🥉 ${esc(x.bronces)}</span></div>
+      <small class="sede-record-c2151">${esc(obtenerEtiquetaEdicionCarrera(x.edicion,x.sede))}</small>
+    </div>`;
+  return `<details class="detalle-record-logro-c2150"><summary>Ver récord</summary>${!conseguido?'<p class="contexto-record-c2151">Referencias de tu historial hasta ahora.</p>':''}${candidatos.map(x=>{
+    const nombre=x.deporte?(DEPORTES.find(d=>d.codigo===x.deporte)?.nombre||x.deporte):'Delegación · récord absoluto';
+    const tipo=x.tipo==='oros'?'Récord de oros':'Récord de medallas';
+    const comparar=!defensa&&x.nueva;
+    const etiqueta=defensa?(x.superado?'Marca histórica':'Marca conservada'):(comparar?'Récord anterior':'Marca vigente');
+    const enlace=DEPORTES.some(d=>d.codigo===x.deporte)?`<button type="button" class="enlace-record-c2142 enlace-estadistica-c2151" onclick="abrirRecordLogroC2142('${x.deporte}','${x.tipo}',${x.edicion},${x.valor},${x.defensas},${x.superado||0})">Ver en estadísticas</button>`:'';
+    return `<section class="comparativa-record-c2151">
+      <header><strong>${esc(nombre)}</strong><small>${tipo}</small></header>
+      <div class="marcas-record-c2151${comparar?' doble':''}">${tarjeta(x,etiqueta)}${comparar?`<span class="flecha-record-c2151" aria-hidden="true">→</span>${tarjeta(x.nueva,'Nuevo récord','nuevo-record-c2151')}`:''}</div>
+      <div class="pie-record-c2151">${x.deporte?`<span>🛡 ${x.defensas} ${x.defensas===1?'defensa':'defensas'}</span>`:''}${comparar?`<strong class="delta-record-c2151">+${x.nueva.valor-x.valor} ${x.tipo}</strong>`:''}${defensa?`<span>${Math.min(x.defensas,logro.objetivo)} / ${logro.objetivo} requeridas</span>`:''}</div>
+      ${defensa?`<div class="barra-record-c2151" role="progressbar" aria-label="Defensas del récord" aria-valuemin="0" aria-valuemax="${logro.objetivo}" aria-valuenow="${Math.min(x.defensas,logro.objetivo)}"><span style="width:${Math.min(100,x.defensas/logro.objetivo*100)}%"></span></div>`:''}
+      ${defensa&&x.superado?`<small>Superado en ${esc(obtenerEtiquetaEdicionCarrera(x.superado,x.nueva?.sede))}</small>`:''}${enlace}
+    </section>`;
+  }).join('')}</details>`;
+}
+function descripcionRecordLogroC2142(logro){
+  return `${logro.descripcion}${detalleRecordDefensaC2150(logro)}`;
+}
+function abrirRecordLogroC2142(d,tipo,edicion,valor,defensas,superado){
+  abrirPantallaEstadisticas('records');seleccionarRecordsC2163('deportes');const box=document.querySelector(`[data-grupo-record-c2142="${d}"]`);if(!box)return;
+  const anterior=document.getElementById('referenciaRecordC2142');anterior?.remove();const ref=document.createElement('p');ref.id='referenciaRecordC2142';ref.className='referencia-record-c2142';ref.textContent=`Marca del logro: ${valor} ${tipo} · ${obtenerEtiquetaEdicionCarrera(edicion)} · ${defensas} defensas${superado?' · superada en '+obtenerEtiquetaEdicionCarrera(superado):''}.`;const registro=estadoCarrera.historialEdiciones[edicion-1]?.resultados.find(r=>r.deporteCodigo===d&&!r.sancionado&&!r.retirado);if(registro)ref.textContent+=` ${registro.paisNombre||registro.paisCodigo}: ${registro.oros} O · ${registro.platas} P · ${registro.bronces} B.`;box.prepend(ref);const actual=estadoCarrera.progresoDeportes[d]?.[tipo==='oros'?'recordOros':'recordMedallas'];if(actual?.edicion===edicion){const tarjetas=box.querySelectorAll('.tarjeta-record-estadistica');const tarjeta=tarjetas[tipo==='oros'?1:0];if(tarjeta?.tagName==='DETAILS')tarjeta.open=true;}box.scrollIntoView({block:'start',behavior:'smooth'});
+}
+// C2.1.63: las cuatro líneas se derivan del historial, sin duplicar resultados.
+const TIPOS_RECORD_DELEGACION_C2163 = Object.freeze({
+  medallas:{titulo:'Más medallas',unidad:'medallas',minimo:false},
+  oros:{titulo:'Más oros',unidad:'oros',minimo:false},
+  menosMedallas:{titulo:'Menos medallas',unidad:'medallas',minimo:true},
+  menosOros:{titulo:'Menos oros',unidad:'oros',minimo:true}
+});
+function historialRecordsDelegacionC2163(c, hasta=c.juegosDisputados){
+  const lineas={medallas:[],oros:[],menosMedallas:[],menosOros:[]};
+  for(const e of c.historialEdiciones||[]){
+    if(e.edicion>hasta)break;
+    if(![e.oros,e.platas,e.bronces].every(n=>Number.isSafeInteger(n)&&n>=0))continue;
+    for(const [k,t] of Object.entries(TIPOS_RECORD_DELEGACION_C2163)){
+      const valor=t.unidad==='oros'?e.oros:e.oros+e.platas+e.bronces;
+      const anterior=lineas[k].at(-1);
+      if(!anterior||(t.minimo?valor<anterior.valor:valor>anterior.valor)){
+        lineas[k].push({edicion:e.edicion,sede:e.sede||{ciudad:e.ciudad,anio:e.anio},valor,oros:e.oros,platas:e.platas,bronces:e.bronces});
+      }
+    }
+  }
+  return lineas;
+}
+function recordsDelegacionBatidosC2163(c,edicion){
+  if(edicion<=1)return [];
+  const lineas=historialRecordsDelegacionC2163(c,edicion);
+  return ['medallas','oros'].filter(k=>lineas[k].length>1&&lineas[k].at(-1).edicion===edicion);
+}
+function sedeMarcaRecordC2163(m){
+  const s=m.sede;
+  return s?.ciudad&&s?.anio?`${s.ciudad} ${s.anio}`:`JJOO ${m.edicion}`;
+}
+function tarjetaMarcaDelegacionC2163(m,anterior,t,ultima,celebracion){
+  const esc=escaparDatoMedallero,s=m.sede||{};
+  const bandera=s.pais?`<span class="bandera-medallero-deporte"><img src="${esc(rutaBandera(s.pais))}" alt="${esc(s.pais)}" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span>${esc(s.codigoPais||'?')}</span></span>`:'';
+  const diferencia=anterior?m.valor-anterior.valor:0;
+  return `<article class="marca-record-c2151 marca-delegacion-c2163${ultima&&!t.minimo?' nuevo-record-c2151':''}">
+    ${celebracion?`<span class="etiqueta-record-c2151">${ultima?'Nuevo récord':anterior?'Marca histórica':'Primera marca'}</span>`:''}
+    <div class="sede-marca-c2163">${bandera}<strong>${esc(sedeMarcaRecordC2163(m))}</strong></div>
+    <strong class="valor-record-c2151">${m.valor} <small>${m.valor===1?(t.unidad==='oros'?'oro':'medalla'):t.unidad}</small></strong>
+    <div class="metales-record-c2151"><span aria-label="${m.oros} oros">🥇 ${m.oros}</span><span aria-label="${m.platas} platas">🥈 ${m.platas}</span><span aria-label="${m.bronces} bronces">🥉 ${m.bronces}</span></div>
+    ${celebracion?(anterior?`<small class="delta-delegacion-c2163">${diferencia>0?'+':''}${diferencia} respecto a la marca anterior</small>`:'<small class="sede-record-c2151">Referencia inicial</small>'):''}
+    </article>`;
+}
+function renderizarLineaRecordDelegacionC2163(k,marcas,c,hasta=c.juegosDisputados,celebracion=false){
+  const t=TIPOS_RECORD_DELEGACION_C2163[k],esc=escaparDatoMedallero;
+  const vigente=marcas.at(-1);
+  if(!vigente)return `<section class="linea-delegacion-c2163"><h3>${t.titulo}</h3><p>Sin marca registrada.</p></section>`;
+  const vertical=celebracion&&marcas.length<=5;
+  const incremento=marcas.length>1?vigente.valor-marcas.at(-2).valor:0;
+  const actual=(c.historialEdiciones||[]).find(e=>e.edicion===hasta);
+  const ultimoAnio=actual?.sede?.anio??actual?.anio,anio=vigente.sede?.anio;
+  const antiguedad=Number.isFinite(ultimoAnio)&&Number.isFinite(anio)?`${ultimoAnio-anio} años · `:'';
+  const titulo=celebracion?`Récord absoluto de ${t.unidad}`:t.titulo;
+  return `<section class="linea-delegacion-c2163 ${t.minimo?'minimo-c2163':'maximo-c2163'}${celebracion?' celebracion-record-c2163':''}">
+    <header><h3>${titulo}</h3><span>${marcas.length} ${marcas.length===1?'marca':'marcas'}</span></header>
+    ${celebracion?'':`<div class="vigente-delegacion-c2163"><small>Récord vigente</small><strong>${vigente.valor} <small>${vigente.valor===1?(t.unidad==='oros'?'oro':'medalla'):t.unidad}</small></strong><span>${esc(sedeMarcaRecordC2163(vigente))}</span><small>${antiguedad}${hasta-vigente.edicion} ${hasta-vigente.edicion===1?'edición':'ediciones'} desde la marca</small></div>`}
+    <div class="${vertical?'pila-records-c2163':'carrusel-records-c2163'}" ${vertical?'':`${celebracion?'tabindex="0"':''} role="region" aria-label="Evolución: ${titulo}" onscroll="actualizarCarruselRecordsC2163(this)"`}>
+    ${marcas.map((m,i)=>tarjetaMarcaDelegacionC2163(m,marcas[i-1],t,i===marcas.length-1,celebracion)).join('')}</div>
+    ${vertical?'':`<div class="navegacion-records-c2163"><button type="button" class="boton boton-secundario boton-compacto" aria-label="Récord anterior" data-anterior-record-c2163 onclick="moverCarruselRecordsC2163(this,-1)" disabled>‹</button>${celebracion?`<span data-contador-record-c2163 aria-live="polite">1 de ${marcas.length}</span>`:'<span>Evolución histórica</span>'}<button type="button" class="boton boton-secundario boton-compacto" aria-label="Récord siguiente" data-siguiente-record-c2163 onclick="moverCarruselRecordsC2163(this,1)" ${marcas.length===1?'disabled':''}>›</button></div>${celebracion?'<small class="ayuda-records-c2163">Desliza o usa las flechas</small>':''}`}
+    ${celebracion?`<p class="delta-record-c2151">Has superado la anterior marca por ${incremento} ${incremento===1?(t.unidad==='oros'?'oro':'medalla'):t.unidad}.</p>`:`<details class="detalle-record-logro-c2150"><summary>Ver resultados de la marca vigente</summary>${crearResultadoEdicionRecord(vigente.edicion,vigente)}</details>`}
+  </section>`;
+}
+function indiceCarruselRecordsC2163(pista){
+  return Math.max(0,Math.min(pista.children.length-1,Math.round(pista.scrollLeft/(pista.clientWidth||1))));
+}
+function actualizarCarruselRecordsC2163(pista){
+  const linea=pista.closest('.linea-delegacion-c2163'),i=indiceCarruselRecordsC2163(pista),n=pista.children.length;
+  linea.querySelector('[data-anterior-record-c2163]').disabled=i===0;
+  linea.querySelector('[data-siguiente-record-c2163]').disabled=i===n-1;
+  const contador=linea.querySelector('[data-contador-record-c2163]'),texto=`${i+1} de ${n}`;
+  if(contador&&contador.textContent!==texto)contador.textContent=texto;
+}
+function moverCarruselRecordsC2163(boton,delta){
+  const pista=boton.closest('.linea-delegacion-c2163').querySelector('.carrusel-records-c2163');
+  const i=Math.max(0,Math.min(pista.children.length-1,indiceCarruselRecordsC2163(pista)+delta));
+  pista.scrollTo({left:i*pista.clientWidth,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+let seccionRecordsC2163='delegacion';
+function seleccionarRecordsC2163(k){
+  seccionRecordsC2163=k==='deportes'?'deportes':'delegacion';
+  renderizarRecordsEstadisticas();
+}
 function renderizarRecordsEstadisticas() {
+  const navegacion=`<nav class="filtros-records-c2163 filtros-estadisticas" aria-label="Tipos de récord">${[['delegacion','Delegación'],['deportes','Deportes']].map(([k,n])=>`<button type="button" class="filtro-estadisticas${seccionRecordsC2163===k?' activo':''}" aria-pressed="${seccionRecordsC2163===k}" onclick="seleccionarRecordsC2163('${k}')">${n}</button>`).join('')}</nav>`;
+  if(seccionRecordsC2163==='delegacion'){
+    const lineas=historialRecordsDelegacionC2163(estadoCarrera);
+    contenidoEstadisticas.innerHTML=navegacion+`<div class="historial-records-delegacion-c2163">${Object.keys(TIPOS_RECORD_DELEGACION_C2163).map(k=>renderizarLineaRecordDelegacionC2163(k,lineas[k],estadoCarrera)).join('')}</div>`;
+    return;
+  }
+
   const tarjetasDeportes =
     Object.entries(
       estadoCarrera.progresoDeportes
     )
-      .filter(
-        ([, progreso]) =>
-          progreso.recordMedallas ||
-          progreso.recordOros
-      )
+      .filter(([, progreso]) => progreso.apariciones > 0 || progreso.recordMedallas || progreso.recordOros)
       .sort(([codigoA], [codigoB]) => {
         const nombreA =
           DEPORTES.find(
@@ -2279,7 +2848,7 @@ function renderizarRecordsEstadisticas() {
           );
 
         return `
-          <section class="grupo-records-deporte">
+          <section class="grupo-records-deporte" data-grupo-record-c2142="${codigo}">
             <h3>${deporte?.nombre || codigo}</h3>
 
             <div class="rejilla-records-estadisticas">
@@ -2298,19 +2867,7 @@ function renderizarRecordsEstadisticas() {
       })
       .join("");
 
-  contenidoEstadisticas.innerHTML = `
-    <section class="rejilla-records-estadisticas globales">
-      ${crearTarjetaRecordEstadisticas(
-        "Récord absoluto de medallas",
-        estadoCarrera.recordsGlobales.medallas
-      )}
-
-      ${crearTarjetaRecordEstadisticas(
-        "Récord absoluto de oros",
-        estadoCarrera.recordsGlobales.oros
-      )}
-    </section>
-
+  contenidoEstadisticas.innerHTML = navegacion+`
     <div class="lista-records-estadisticas">
       ${
         tarjetasDeportes ||
@@ -2332,6 +2889,7 @@ function obtenerDatosSorpresasEstadisticas() {
     resultados.forEach((resultado) => actuaciones.push({
       ...resultado,
       edicion: edicion.edicion,
+      sede: edicion.sede || null,
       total: (resultado.oros || 0) + (resultado.platas || 0) + (resultado.bronces || 0)
     }));
     if (resultados.length) {
@@ -2373,7 +2931,7 @@ function crearTablaSorpresasActuaciones(titulo, filas, seccionOrden, tipo) {
     <th>${crearCabeceraOrdenableEstadisticas("Fortuna", seccionOrden, "fortunaIndice")}</th>
   </tr></thead><tbody>${ordenadas.map((fila) => `<tr>
     <td data-etiqueta="Actuación"><strong>${fila.paisNombre}</strong><small>${fila.deporteNombre}</small></td>
-    <td data-etiqueta="Edición">${fila.edicion}</td><td data-etiqueta="Oros">${fila.oros || 0}</td><td data-etiqueta="Platas">${fila.platas || 0}</td><td data-etiqueta="Bronces">${fila.bronces || 0}</td><td data-etiqueta="Total"><strong>${fila.total}</strong></td>
+    <td data-etiqueta="Edición"><strong>${obtenerEtiquetaEdicionCarrera(fila.edicion, fila.sede)}</strong></td><td data-etiqueta="Oros">${fila.oros || 0}</td><td data-etiqueta="Platas">${fila.platas || 0}</td><td data-etiqueta="Bronces">${fila.bronces || 0}</td><td data-etiqueta="Total"><strong>${fila.total}</strong></td>
     <td data-etiqueta="Fortuna"><strong>${formatearIndiceFortuna(fila.fortunaIndice)}</strong><small>${fila.fortunaTexto || ""}</small></td>
   </tr>`).join("")}</tbody></table></div></section>`;
 }
@@ -2394,7 +2952,7 @@ function crearTablaSorpresasEdiciones(titulo, filas, seccionOrden, tipo) {
   return `<section class="bloque-ranking-sorpresas ${tipo}"><h3>${titulo}</h3><div class="tabla-estadisticas-contenedor"><table class="tabla-estadisticas tabla-sorpresas"><thead><tr>
     <th>Edición</th><th>${crearCabeceraOrdenableEstadisticas("🥇", seccionOrden, "oros")}</th><th>${crearCabeceraOrdenableEstadisticas("🥈", seccionOrden, "platas")}</th><th>${crearCabeceraOrdenableEstadisticas("🥉", seccionOrden, "bronces")}</th><th>${crearCabeceraOrdenableEstadisticas("Total", seccionOrden, "total")}</th><th>${crearCabeceraOrdenableEstadisticas("Media fortuna", seccionOrden, "fortunaMedia")}</th>
   </tr></thead><tbody>${ordenadas.map((fila) => `<tr>
-    <td data-etiqueta="Edición"><strong>JJOO ${fila.edicion}</strong><small>${fila.actuacionesConFortuna} actuaciones</small></td><td data-etiqueta="Oros">${fila.oros || 0}</td><td data-etiqueta="Platas">${fila.platas || 0}</td><td data-etiqueta="Bronces">${fila.bronces || 0}</td><td data-etiqueta="Total"><strong>${fila.total || 0}</strong></td><td data-etiqueta="Media fortuna"><strong>${formatearIndiceFortuna(fila.fortunaMedia)}</strong></td>
+    <td data-etiqueta="Edición"><strong>${obtenerEtiquetaEdicionCarrera(fila.edicion, fila.sede)}</strong><small>${fila.actuacionesConFortuna} actuaciones</small></td><td data-etiqueta="Oros">${fila.oros || 0}</td><td data-etiqueta="Platas">${fila.platas || 0}</td><td data-etiqueta="Bronces">${fila.bronces || 0}</td><td data-etiqueta="Total"><strong>${fila.total || 0}</strong></td><td data-etiqueta="Media fortuna"><strong>${formatearIndiceFortuna(fila.fortunaMedia)}</strong></td>
   </tr>`).join("")}</tbody></table></div></section>`;
 }
 
@@ -2444,7 +3002,9 @@ function renderizarHistorialEstadisticas() {
           <summary>
             <div>
               <strong>
-                JJOO ${edicion.edicion}
+                ${edicion.sede?.ciudad && edicion.sede?.anio
+                  ? `${edicion.sede.ciudad} ${edicion.sede.anio}`
+                  : `JJOO ${edicion.edicion}`}
               </strong>
 
               <span>
@@ -2547,6 +3107,13 @@ contenidoCatalogoDeportes.addEventListener("click", (evento) => {
 contenidoEstadisticas.addEventListener(
   "click",
   (evento) => {
+    const botonAmpliar = evento.target.closest("[data-ampliar-medallero-deporte]");
+    if (botonAmpliar) {
+      medalleroDeporteAmpliado = !medalleroDeporteAmpliado;
+      renderizarDeportesEstadisticas();
+      contenidoEstadisticas.querySelector("[data-ampliar-medallero-deporte]")?.focus({preventScroll:true});
+      return;
+    }
     const botonOrden = evento.target.closest(
       "[data-orden-estadisticas]"
     );
@@ -2639,6 +3206,7 @@ function cambiarSeccionEstadisticas(
 ) {
   seccionEstadisticasActual =
     seccion;
+  if(seccion === "records")seccionRecordsC2163="delegacion";
 
   if (seccion !== "paises") {
     codigoPaisEstadisticasSeleccionado = "";
@@ -2660,12 +3228,13 @@ function cambiarSeccionEstadisticas(
     });
 
   renderizarEstadisticas();
+  if (window.RTGHubCarrera) window.RTGHubCarrera.mostrar(pantallaEstadisticas);
 }
 
 const CODIGOS_SORTEO_NIVEL7 = [
-  "FIJ",
-  "SMR",
-  "KEN"
+  "KEN",
+  "BUL",
+  "NZL"
 ];
 
 let intervaloSorteoNivel7 = null;
@@ -2688,7 +3257,7 @@ function reiniciarVistaNivel7() {
     "Iniciar sorteo";
 
   nombrePaisSorteoNivel7.textContent =
-    "Fiji · San Marino · Kenia";
+    "Kenia · Bulgaria · Nueva Zelanda";
 
   textoEstadoSorteoNivel7.textContent =
     "Pulsa para descubrir qué país se une a tu delegación";
@@ -2724,7 +3293,7 @@ function abrirModalRecompensaNivel7() {
   const tenisDisponible =
     DEPORTES.some(
       (deporte) =>
-        deporte.codigo === "tenis"
+        deporte.codigo === "escalada"
     );
 
   if (
@@ -2746,7 +3315,7 @@ function abrirModalRecompensaNivel7() {
 
     if (!tenisDisponible) {
       partes.push(
-        "Falta el deporte Tenis"
+        "Falta el deporte Escalada"
       );
     }
 
@@ -2903,11 +3472,11 @@ function completarRecompensaNivel7() {
 
   if (
     !estadoCarrera.deportesDesbloqueados.includes(
-      "tenis"
+      "escalada"
     )
   ) {
     estadoCarrera.deportesDesbloqueados.push(
-      "tenis"
+      "escalada"
     );
   }
 
@@ -2990,9 +3559,9 @@ function nuevaCarreraTrasBetaSuperada() {
     return;
   }
 
-  localStorage.removeItem(CLAVE_CARRERA);
-  estadoCarrera = crearEstadoInicialCarrera();
-  guardarCarrera(estadoCarrera);
+  const nueva = crearEstadoInicialCarrera();
+  guardarCarrera(nueva);
+  estadoCarrera = nueva;
   iniciarModoCarrera();
 }
 
@@ -3653,11 +4222,11 @@ function completarRecompensaNivel6() {
 
   if (
     !estadoCarrera.deportesDesbloqueados.includes(
-      "ciclismo"
+      "piraguismo"
     )
   ) {
     estadoCarrera.deportesDesbloqueados.push(
-      "ciclismo"
+      "piraguismo"
     );
   }
 
@@ -3805,11 +4374,12 @@ function renderizarPantallaLogros() {
               <strong>${logro.nombre}</strong>
 
               <span class="exp-tarjeta-logro">
-                +${logro.experiencia} EXP
+                ${logro.recompensa ? (logro.experiencia?`+${logro.experiencia} EXP · Recompensa especial`:"Recompensa especial") : logro.id==="equilibrio_perfecto"&&!conseguido ? "100 EXP por oro" : logro.experiencia ? `+${logro.experiencia} EXP` : "Logro"}
               </span>
             </div>
 
-            <p>${logro.descripcion}</p>
+            <div class="descripcion-logro-c2150">${descripcionRecordLogroC2142(logro)}</div>
+            ${logro.recompensa ? `<p class="recompensa-sedes-c2136"><strong>Recompensa:</strong> ${logro.recompensa}${logro.id===LOGRO_SIN_MEDALLA_C2140B&&estadoCarrera.logrosConseguidos.includes(logro.id)?` ${textoPremioMedalleroC2140b()}`:logro.id===LOGRO_POLIVALENCIA_MEDALLAS_C2165&&conseguido?` ${textoPremioEquipoC2165()}`:""}</p>` : ""}
 
             <small>${textoDetalle}</small>
 
@@ -3838,49 +4408,9 @@ function cambiarCategoriaLogros(
   renderizarPantallaLogros();
 }
 
-function mostrarLogrosResultadoCarrera(
-  logrosNuevos
-) {
-  if (
-    !logrosNuevos ||
-    logrosNuevos.length === 0
-  ) {
-    resumenLogrosConseguidos.classList.add(
-      "oculto"
-    );
-
-    listaLogrosConseguidos.innerHTML = "";
-    return;
-  }
-
-  resumenLogrosConseguidos.classList.remove(
-    "oculto"
-  );
-
-  resumenLogrosConseguidos.open = true;
-
-  botonDesplegarLogrosConseguidos.textContent =
-    `Logros conseguidos (${logrosNuevos.length})`;
-
-  listaLogrosConseguidos.innerHTML =
-    logrosNuevos.map((logro) => `
-      <article class="logro-conseguido-resultado">
-        <span class="icono-logro-resultado">
-          ${obtenerIconoCategoriaLogro(
-            logro.categoria
-          )}
-        </span>
-
-        <div>
-          <strong>${logro.nombre}</strong>
-          <p>${logro.descripcion}</p>
-        </div>
-
-        <span class="exp-logro-resultado">
-          +${logro.experiencia} EXP
-        </span>
-      </article>
-    `).join("");
+function mostrarLogrosResultadoCarrera() {
+  resumenLogrosConseguidos.classList.add("oculto");
+  listaLogrosConseguidos.innerHTML = "";
 }
 
 function borrarCarreraGuardada() {
@@ -3892,17 +4422,10 @@ function borrarCarreraGuardada() {
     return;
   }
 
-  localStorage.removeItem(CLAVE_CARRERA);
-
-  estadoCarrera =
-    crearEstadoInicialCarrera();
-
-  guardarCarrera(estadoCarrera);
-  actualizarHubCarrera();
-
-  window.alert(
-    "La Carrera se ha reiniciado correctamente."
-  );
+  const nueva = crearEstadoInicialCarrera();
+  guardarCarrera(nueva);
+  estadoCarrera = nueva;
+  iniciarModoCarrera();
 }
 
 
@@ -3917,6 +4440,7 @@ function crearRegistroRecordCarrera({
   return {
     valor: valor,
     edicion: numeroEdicion,
+    nombreDelegacion: estadoCarrera.nombreDelegacion || "",
     fecha: new Date().toISOString(),
 
     paisCodigo:
@@ -3945,8 +4469,11 @@ function comprobarRecordCarrera({
   experiencia,
   contarDefensa = false
 }) {
-  const existeRecordAnterior =
-    recordAnterior !== null;
+  if (contarDefensa) {
+    if (!(recordAnterior?.valor > 0)) recordAnterior = null;
+    if (!recordAnterior && valorActual <= 0) return {nuevoRecord:null,novedad:null,experiencia:0,recordBatido:false,antiguedadSuperada:0};
+  }
+  const existeRecordAnterior = recordAnterior != null;
 
   const recordBatido =
     existeRecordAnterior &&
@@ -4258,7 +4785,28 @@ function registrarRecordsDeporteCarrera({
 }
 
 
+let ultimoRegistroCarrera = null;
 function registrarResultadosCarrera() {
+  if (modoJuegoActual !== MODO_CARRERA || !estadoCarrera) return null;
+  if (registroCarreraEnCurso) throw new Error('Ya se está registrando una edición.');
+  if (ultimoRegistroCarrera?.resultados === resultadosJuegos && ultimoRegistroCarrera.estado === estadoCarrera) return ultimoRegistroCarrera.resumen;
+  const anterior = estadoCarrera;
+  estadoCarrera = structuredClone(anterior);
+  registroCarreraEnCurso = true;
+  try {
+    const resumen = registrarResultadosCarreraInterno();
+    RTGRetrocesoCarrera.registrar(estadoCarrera);
+    registroCarreraEnCurso = false;
+    RTGGuardado.escribir(estadoCarrera);
+    ultimoRegistroCarrera = {resultados: resultadosJuegos, estado: estadoCarrera, resumen};
+    return resumen;
+  } catch (error) {
+    estadoCarrera = anterior;
+    throw error;
+  } finally { registroCarreraEnCurso = false; }
+}
+
+function registrarResultadosCarreraInterno() {
   if (
     modoJuegoActual !== MODO_CARRERA ||
     !estadoCarrera
@@ -4266,6 +4814,12 @@ function registrarResultadosCarrera() {
     return null;
   }
 
+  migrarRecordsDeportivosC2165(estadoCarrera);
+  RTGRegresoEmblema.migrar(estadoCarrera);
+  RTGHistorialDesarrollo.migrar(estadoCarrera);
+  const logrosAntesC2147 = new Set(estadoCarrera.logrosConseguidos);
+  const premioAntesC2147 = estadoCarrera.premioMedalleroC2140b?.estado;
+  const anteriorPeriodico = {coleccion: PAISES.filter(p=>estadoCarrera.paisesDesbloqueados.includes(p.codigo)).map(p=>RTGLegadoAnfitrion.perfilEstructural(p,estadoCarrera)), paises: structuredClone(estadoCarrera.progresoPaises), deportes: structuredClone(estadoCarrera.progresoDeportes), globales: structuredClone(estadoCarrera.recordsGlobales), historial: estadoCarrera.historialEdiciones};
   const nivelAnterior =
     estadoCarrera.nivel;
 
@@ -4287,12 +4841,16 @@ function registrarResultadosCarrera() {
   const numeroEdicion =
     estadoCarrera.juegosDisputados + 1;
 
+
+  const sedeEdicion = obtenerSedeCarreraPorEdicion(numeroEdicion);
+
   let orosEdicion = 0;
   let platasEdicion = 0;
   let broncesEdicion = 0;
 
 
   resultadosJuegos.forEach((resultado) => {
+    if(resultado.sancionado||resultado.retirado)return;
     const codigoPais =
       resultado.pais.codigo;
 
@@ -4403,6 +4961,7 @@ function registrarResultadosCarrera() {
         azul: 0,
         verde: 0,
         amarillo: 0,
+        naranja: 0,
         rojo: 0
       };
     }
@@ -4423,6 +4982,7 @@ function registrarResultadosCarrera() {
           azul: 0,
           verde: 0,
           amarillo: 0,
+          naranja: 0,
           rojo: 0
         }
       };
@@ -4445,8 +5005,11 @@ function registrarResultadosCarrera() {
     progresoPaisDeporte.bronces +=
       resultado.bronces;
 
-    const colorResultado =
-      resultado.color || "rojo";
+    const colorResultado = resultado.color || "rojo";
+    // Las partidas anteriores conservan sus colores históricos.
+    progresoPais.colores.naranja ??= 0;
+    progresoPaisDeporte.colores ??= { azul: 0, verde: 0, amarillo: 0, naranja: 0, rojo: 0 };
+    progresoPaisDeporte.colores.naranja ??= 0;
 
     if (
       progresoPais.colores[
@@ -4593,10 +5156,6 @@ function registrarResultadosCarrera() {
     esPrimeraEdicion &&
     !logroInauguralConseguido
   ) {
-    estadoCarrera.logrosConseguidos.push(
-      codigoLogroInaugural
-    );
-
     experienciaHitos +=
       EXP_CEREMONIA_INAUGURACION;
 
@@ -4631,7 +5190,7 @@ function registrarResultadosCarrera() {
 
   const resumenLogros =
     comprobarLogrosEdicion({
-      resultados: resultadosJuegos,
+      resultados: resultadosJuegos.filter(r=>!r.sancionado&&!r.retirado),
       oros: orosEdicion,
       platas: platasEdicion,
       bronces: broncesEdicion,
@@ -4654,6 +5213,8 @@ function registrarResultadosCarrera() {
     experienciaLogros;
 
 
+  const plantillaDisputada = [...RTGLegadoAnfitrion.pool()];
+  const estadoAntesLegado={...estadoCarrera};
   estadoCarrera.juegosDisputados += 1;
 
 
@@ -4683,7 +5244,14 @@ function registrarResultadosCarrera() {
 
   const registroEdicion = {
     edicion: numeroEdicion,
+    nombreDelegacion: estadoCarrera.nombreDelegacion || "",
     fecha: new Date().toISOString(),
+    sede: sedeEdicion,
+    plantillaActiva: plantillaDisputada,
+    plantillaGestion: [...(estadoAntesLegado.plantillaActiva||[])],
+    ...(RTGLegadoAnfitrion.plan(estadoAntesLegado)?{clasificacionAnfitrion:RTGLegadoAnfitrion.plan(estadoAntesLegado).anfitrion,paisSustituidoAnfitrion:RTGLegadoAnfitrion.plan(estadoAntesLegado).reemplazado}:{}),
+    anio: sedeEdicion?.anio ?? null,
+    ciudad: sedeEdicion?.ciudad || "",
     oros: orosEdicion,
     platas: platasEdicion,
     bronces: broncesEdicion,
@@ -4703,11 +5271,15 @@ function registrarResultadosCarrera() {
         deporteNombre:
           resultado.deporte.nombre,
         color: resultado.color,
+        ...(resultado.anfitrion?{anfitrion:true,notaBase:resultado.notaBase,notaAnfitrion:resultado.notaAnfitrion}:{}),
+        ...(resultado.componentes?{notaBase:resultado.notaBase,notaPreAnfitrion:resultado.notaPreAnfitrion,notaCompeticion:resultado.notaCompeticion,notaReferencia:resultado.notaReferencia,componentes:resultado.componentes}:{}),
+        ...(resultado.sancionado?{sancionado:true}:{}),
+        ...(resultado.retirado?{retirado:true}:{}),
         oros: resultado.oros,
         platas: resultado.platas,
         bronces: resultado.bronces,
         fortunaIndice:
-          resultado.fortuna?.indice ?? null,
+          resultado.sancionado||resultado.retirado?null:resultado.fortuna?.indice ?? null,
         fortunaTexto:
           resultado.fortuna?.texto || "",
         fortunaClase:
@@ -4716,16 +5288,42 @@ function registrarResultadosCarrera() {
     )
   };
 
+  try {
+  registroEdicion.periodico = RTGPeriodico.generar(registroEdicion, resultadosJuegos.filter(r=>!r.sancionado&&!r.retirado), anteriorPeriodico, recordsBatidos, [...resumenLogros.logrosNuevos, ...(esPrimeraEdicion && estadoCarrera.logrosDesbloqueados && !logroInauguralConseguido ? [{id:codigoLogroInaugural,nombre:"Ceremonia de inauguración"}] : [])]);
+  } catch (error) {
+    // La edición deportiva sigue siendo válida aunque la redacción falle.
+    console.error('No se pudo generar el periódico de la edición', numeroEdicion, error);
+    registroEdicion.periodicoError = true;
+  }
+  registroEdicion.paisesSorteados=RTGEntrenamiento.paisesSorteados(estadoAntesLegado,registroEdicion);
+  RTGLegadoAnfitrion.cerrarEdicion(estadoCarrera,registroEdicion,estadoAntesLegado);
+  RTGRegresoEmblema.resolver(estadoCarrera,registroEdicion,estadoAntesLegado);
+  RTGDesarrolloCarrera.cierre(estadoCarrera,registroEdicion,estadoAntesLegado);
+  RTGPorFinGlobales.cerrar(estadoCarrera,registroEdicion,estadoAntesLegado);
+  RTGSanLuis.cerrarEdicion(registroEdicion);
+  // La portada inaugural conserva su identidad incluso si hay un desarrollo espontáneo.
+  if(registroEdicion.edicion===1&&registroEdicion.periodico){const ns=registroEdicion.periodico.noticias,i=ns.findIndex(n=>n.enfoque==='inaugural');if(i>0)ns.unshift(ns.splice(i,1)[0]);}
   estadoCarrera.historialEdiciones.push(
     registroEdicion
   );
+  RTGRegresoEmblema.activar(estadoCarrera,registroEdicion,estadoAntesLegado);
+  RTGEntrenamiento.cerrar(estadoCarrera,registroEdicion,estadoAntesLegado);
+  RTGHistorialDesarrollo.cerrar(estadoCarrera,numeroEdicion,estadoAntesLegado);
+  RTGEntrenamiento.historial(estadoCarrera,numeroEdicion);
+  RTGDesarrolloCarrera.recuperar(estadoCarrera,registroEdicion,estadoAntesLegado);
 
-  estadoCarrera.experiencia +=
-    experienciaTotal;
+  sincronizarLogroAnfitriones(estadoCarrera);
+  RTGObjetivosCarrera.registrar(estadoCarrera,registroEdicion);
+  if (estadoCarrera.nivel < RTGProgresionCarrera.CONFIG.nivelMaximo) {
+    estadoCarrera.experiencia += experienciaTotal;
+  }
 
 
   procesarSubidasNivelCarrera();
-
+  actualizarProgresionTrasAtenasCarrera();
+  sincronizarLogrosHistoricosC2140b(estadoCarrera);
+  sincronizarDesbloqueoPlantillaC2147(estadoCarrera);
+  RTGCelebracionesCarrera.registrar(estadoCarrera,logrosAntesC2147,premioAntesC2147,numeroEdicion,estadoAntesLegado.careerSanctions||[],recordsBatidos);
 
   guardarCarrera(estadoCarrera);
 
@@ -4780,6 +5378,7 @@ function crearProgresoPaisCarrera() {
       azul: 0,
       verde: 0,
       amarillo: 0,
+      naranja: 0,
       rojo: 0
     }
   };
@@ -4799,103 +5398,18 @@ function crearProgresoDeporteCarrera() {
 }
 
 function procesarSubidasNivelCarrera() {
-  if (estadoCarrera.nivel >= 8) {
-    estadoCarrera.nivel = 8;
-    estadoCarrera.experiencia = 0;
-    return;
+  const maximo=RTGProgresionCarrera.CONFIG.nivelMaximo;
+  if(estadoCarrera.nivel>=maximo)return;
+  while(estadoCarrera.nivel<maximo && estadoCarrera.experiencia>=obtenerExperienciaNecesaria(estadoCarrera.nivel)) {
+    estadoCarrera.experiencia-=obtenerExperienciaNecesaria(estadoCarrera.nivel);
+    estadoCarrera.nivel++;
+    aplicarRecompensaNivelCarrera(estadoCarrera.nivel);
   }
-
-  let experienciaNecesaria =
-    obtenerExperienciaNecesaria(
-      estadoCarrera.nivel
-    );
-
-  while (
-    estadoCarrera.nivel < 8 &&
-    estadoCarrera.experiencia >=
-    experienciaNecesaria
-  ) {
-    estadoCarrera.experiencia -=
-      experienciaNecesaria;
-
-    estadoCarrera.nivel += 1;
-
-    aplicarRecompensaNivelCarrera(
-      estadoCarrera.nivel
-    );
-
-    experienciaNecesaria =
-      obtenerExperienciaNecesaria(
-        estadoCarrera.nivel
-      );
-  }
-
-  if (estadoCarrera.nivel >= 8) {
-    estadoCarrera.nivel = 8;
-    estadoCarrera.experiencia = 0;
-  }
+  if(estadoCarrera.nivel>=maximo)estadoCarrera.experiencia=0;
 }
-
 function aplicarRecompensaNivelCarrera(nivel) {
-  if (nivel === 2) {
-    estadoCarrera
-      .personalizacionDelegacionDesbloqueada =
-        true;
-
-    if (!estadoCarrera.nombreDelegacion) {
-      agregarRecompensaPendiente(
-        "nombre_delegacion"
-      );
-    }
-  }
-
-  if (nivel === 3) {
-    if (!estadoCarrera.potenciaElegida) {
-      agregarRecompensaPendiente(
-        "elegir_potencia"
-      );
-    }
-  }
-
-  if (nivel === 4) {
-    agregarRecompensaPendiente(
-      "nivel_4_tiro_logros"
-    );
-  }
-
-  if (nivel === 5) {
-    if (!estadoCarrera.deporteColectivoElegido) {
-      agregarRecompensaPendiente(
-        "elegir_deporte_colectivo"
-      );
-    }
-  }
-
-  if (nivel === 6) {
-    if (!estadoCarrera.nivel6Completado) {
-      agregarRecompensaPendiente(
-        "nivel_6_dos_paises_ciclismo"
-      );
-    }
-  }
-
-  if (nivel === 7) {
-    if (!estadoCarrera.nivel7Completado) {
-      agregarRecompensaPendiente(
-        "nivel_7_pais_tenis_ocho"
-      );
-    }
-  }
-
-  if (nivel === 8) {
-    if (!estadoCarrera.faseBetaSuperada) {
-      agregarRecompensaPendiente(
-        "nivel_8_beta_superada"
-      );
-    }
-  }
+  if(nivel<=RTGProgresionCarrera.CONFIG.nivelMaximo)RTGProgresionCarrera.sincronizar(estadoCarrera);
 }
-
 
 function obtenerIconoRecordCarrera(tipo) {
   if (
@@ -5077,14 +5591,17 @@ function mostrarProgresoResultadoCarrera(
     lineas.join("");
 
 
-  if (
+  if (resumen.esPrimeraEdicion) {
+    mensajeSubidaNivelCarrera.textContent = "¡Has completado tus primeros Juegos! Sigue jugando para desbloquear dinámicas clave como la gestión de tu delegación o los logros del modo Carrera.";
+    mensajeSubidaNivelCarrera.classList.remove("oculto");
+  } else if (
     resumen.nivelActual >
     resumen.nivelAnterior
   ) {
     mensajeSubidaNivelCarrera.textContent =
       `¡Has alcanzado el nivel ` +
       `${resumen.nivelActual}! ` +
-      `Hay una nueva recompensa esperándote.`;
+      (estadoCarrera.recompensasPendientes.length ? `Hay una nueva recompensa esperándote.` : `Tu delegación sigue progresando.`);
 
     mensajeSubidaNivelCarrera.classList.remove(
       "oculto"
@@ -5103,6 +5620,7 @@ window.subirNivelCarreraPrueba = function(
   if (!estadoCarrera) {
     estadoCarrera = cargarCarrera();
   }
+  if (!estadoCarrera) return null;
 
   const niveles =
     Math.max(
@@ -5113,7 +5631,7 @@ window.subirNivelCarreraPrueba = function(
   for (
     let indice = 0;
     indice < niveles &&
-    estadoCarrera.nivel < 8;
+    estadoCarrera.nivel < RTGProgresionCarrera.CONFIG.nivelMaximo;
     indice += 1
   ) {
     estadoCarrera.nivel += 1;
@@ -5138,10 +5656,11 @@ window.irNivelCarreraPrueba = function(
   if (!estadoCarrera) {
     estadoCarrera = cargarCarrera();
   }
+  if (!estadoCarrera) return null;
 
   const objetivo =
     Math.min(
-      8,
+      RTGProgresionCarrera.CONFIG.nivelMaximo,
       Math.max(
         estadoCarrera.nivel,
         Math.floor(Number(nivelObjetivo) || 1)
@@ -5159,3 +5678,53 @@ window.irNivelCarreraPrueba = function(
     diferencia
   );
 };
+
+/* -------------------------------- */
+/* REVISIÓN MANUAL DE DESAFÍOS       */
+/* -------------------------------- */
+
+let indiceRevisionDesafios = 0;
+
+function actualizarControlesRevisionDesafios() {
+  const contador = document.querySelector("#contadorRevisionDesafios");
+  if (contador && typeof DESAFIOS_DIARIOS !== "undefined") {
+    contador.textContent = `${indiceRevisionDesafios + 1} de ${DESAFIOS_DIARIOS.length}`;
+  }
+}
+
+function mostrarDesafioRevision(indice) {
+  if (typeof DESAFIOS_DIARIOS === "undefined" || !DESAFIOS_DIARIOS.length) return;
+
+  indiceRevisionDesafios =
+    ((indice % DESAFIOS_DIARIOS.length) + DESAFIOS_DIARIOS.length) % DESAFIOS_DIARIOS.length;
+
+  desafioForzadoParaPruebas = DESAFIOS_DIARIOS[indiceRevisionDesafios].id;
+  configuracionDesafioEnCurso = null;
+  ultimoCicloResultadoDesafio = null;
+  ultimoResultadoCompartibleDesafio = null;
+  modoJuegoActual = MODO_DESAFIO_DIARIO;
+
+  renderizarPantallaDesafioDiario();
+  document.querySelector("#controlesRevisionDesafios")?.classList.remove("oculto");
+  actualizarControlesRevisionDesafios();
+  mostrarPantalla(pantallaDesafioDiario);
+}
+
+function abrirRevisionDesafiosPrueba() {
+  mostrarDesafioRevision(0);
+}
+
+document.querySelector("#botonRevisarDesafiosPrueba")?.addEventListener(
+  "click",
+  abrirRevisionDesafiosPrueba
+);
+
+document.querySelector("#botonDesafioAnteriorPrueba")?.addEventListener(
+  "click",
+  () => mostrarDesafioRevision(indiceRevisionDesafios - 1)
+);
+
+document.querySelector("#botonDesafioSiguientePrueba")?.addEventListener(
+  "click",
+  () => mostrarDesafioRevision(indiceRevisionDesafios + 1)
+);

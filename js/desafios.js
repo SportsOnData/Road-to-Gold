@@ -163,7 +163,11 @@ const DESAFIOS_DIARIOS = Object.freeze([
       { nivel: "oro", texto: "La delegación consigue al menos 95 medallas, incluidas 30 de oro." }
     ],
     tipoEvaluacion: "juegos_15x15"
-  }
+  },
+  {"id": "tocando_fondo", "nombre": "Tocando fondo", "descripcion": "Construye una delegación con siete asignaciones rojas.", "reglaEspecial": "Solo cuentan las asignaciones rojas, independientemente de las medallas deportivas.", "paises": ["ARG", "FIJ", "IND", "EGY", "ROU", "KOR", "USA", "AUT", "CAN", "BIH"], "deportes": ["ciclismo", "tenis", "voleibol", "escalada", "remo", "piraguismo", "balonmano"], "objetivos": [{"nivel": "bronce", "texto": "5 asignaciones rojas."}, {"nivel": "plata", "texto": "6 asignaciones rojas."}, {"nivel": "oro", "texto": "7 asignaciones rojas."}], "tipoEvaluacion": "monocromatico", "colorObjetivo": "rojo"},
+  {"id": "contra_todo_pronostico", "nombre": "Contra todo pronóstico", "descripcion": "Construye una delegación con siete asignaciones naranjas.", "reglaEspecial": "Solo cuentan las asignaciones naranjas, independientemente de las medallas deportivas.", "paises": ["ROU", "GER", "CHI", "MEX", "KOR", "AUT", "BUL", "KEN", "HUN", "JPN"], "deportes": ["saltos", "boxeo", "natacion", "rugby", "remo", "badminton", "hockey"], "objetivos": [{"nivel": "bronce", "texto": "5 asignaciones naranjas."}, {"nivel": "plata", "texto": "6 asignaciones naranjas."}, {"nivel": "oro", "texto": "7 asignaciones naranjas."}], "tipoEvaluacion": "monocromatico", "colorObjetivo": "naranja"},
+  {"id": "el_termino_medio", "nombre": "El término medio", "descripcion": "Construye una delegación con siete asignaciones amarillas.", "reglaEspecial": "Solo cuentan las asignaciones amarillas, independientemente de las medallas deportivas.", "paises": ["CHI", "EGY", "BUL", "MEX", "HUN", "USA", "FRA", "JPN", "CZE", "GBR"], "deportes": ["voleibol", "gimnasia", "piraguismo", "baloncesto", "tenis", "boxeo", "balonmano"], "objetivos": [{"nivel": "bronce", "texto": "5 asignaciones amarillas."}, {"nivel": "plata", "texto": "6 asignaciones amarillas."}, {"nivel": "oro", "texto": "7 asignaciones amarillas."}], "tipoEvaluacion": "monocromatico", "colorObjetivo": "amarillo"},
+  {"id": "luz_verde", "nombre": "Luz verde", "descripcion": "Construye una delegación con siete asignaciones verdes.", "reglaEspecial": "Solo cuentan las asignaciones verdes, independientemente de las medallas deportivas.", "paises": ["ARG", "ITA", "ESP", "CZE", "MEX", "GER", "USA", "RSA", "AUS", "KOR"], "deportes": ["escalada", "tiroarco", "ciclismo", "tenismesa", "voleibol", "rugby", "baloncesto"], "objetivos": [{"nivel": "bronce", "texto": "5 asignaciones verdes."}, {"nivel": "plata", "texto": "6 asignaciones verdes."}, {"nivel": "oro", "texto": "7 asignaciones verdes."}], "tipoEvaluacion": "monocromatico", "colorObjetivo": "verde"}
 ]);
 
 function obtenerClaveFechaLocal(fecha = new Date()) {
@@ -183,7 +187,11 @@ function obtenerIndiceDesafioParaFecha(claveFecha) {
     convertirClaveFechaADias(claveFecha) -
     convertirClaveFechaADias(FECHA_INICIO_CICLO_DESAFIOS);
 
-  return ((diasTranscurridos % DESAFIOS_DIARIOS.length) + DESAFIOS_DIARIOS.length) % DESAFIOS_DIARIOS.length;
+  // Mantener el calendario histórico y el día de publicación.
+  const ampliacion = convertirClaveFechaADias("2026-12-09");
+  const dia = convertirClaveFechaADias(claveFecha);
+  if (dia < ampliacion) return ((diasTranscurridos % 7) + 7) % 7;
+  return (7 + dia - ampliacion) % DESAFIOS_DIARIOS.length;
 }
 
 function obtenerDesafioPorId(desafioId) {
@@ -287,7 +295,7 @@ function cerrarIntentoAbandonadoSiProcede(guardado, claveFecha, estadoDia) {
 
 function obtenerEstadoDesafioActual({ cerrarAbandonado = true } = {}) {
   const claveFecha = obtenerClaveFechaLocal();
-  const desafio = obtenerDesafioDelDia(claveFecha);
+  let desafio = obtenerDesafioDelDia(claveFecha);
 
   if (desafioForzadoParaPruebas) {
     return {
@@ -300,6 +308,7 @@ function obtenerEstadoDesafioActual({ cerrarAbandonado = true } = {}) {
 
   const guardado = cargarGuardadoDesafios();
   const guardadoDia = guardado.dias[claveFecha];
+  desafio = obtenerDesafioPorId(guardadoDia?.desafioId) || desafio;
   const estadoDia = normalizarEstadoDiaDesafio(guardadoDia, claveFecha, desafio);
   guardado.dias[claveFecha] = estadoDia;
 
@@ -701,6 +710,7 @@ function evaluarResultadoDesafio(resultados) {
     todos_deben_contar: evaluarTodosDebenContar,
     mundo_al_reves: evaluarMundoAlReves,
     cielo_es_limite: evaluarCieloEsLimite,
+    monocromatico: resultados => evaluarMonocromatico(resultados, obtenerDesafioPorId(configuracionDesafioEnCurso.desafioId)),
     en_equipo: evaluarEnEquipo,
     juegos_15x15: evaluarJuegos15x15
   };
@@ -902,6 +912,20 @@ function evaluarMundoAlReves(resultados) {
       -metricas.orosTotales
     ]
   });
+}
+
+function evaluarMonocromatico(resultados, desafio) {
+  const color = desafio.colorObjetivo;
+  const n = resultados.filter(r => r.color === color).length;
+  const plural = {rojo:"rojas", naranja:"naranjas", amarillo:"amarillas", verde:"verdes"}[color];
+  const nivel = n === 7 ? NIVELES_DESAFIO.ORO : n >= 6 ? NIVELES_DESAFIO.PLATA : n >= 5 ? NIVELES_DESAFIO.BRONCE : NIVELES_DESAFIO.SIN_MEDALLA;
+  const siguiente = n < 5 ? 5 : n < 6 ? 6 : 7;
+  return crearEvaluacionDesafio({desafioId: desafio.id, nivel,
+    resumen: `${n}/7 asignaciones ${plural}`,
+    detalle: "Solo cuentan las asignaciones del color objetivo.",
+    progresoSiguienteNivel: n === 7 ? textoObjetivoAlcanzado(nivel) : `Faltan ${siguiente-n} asignación(es) del color objetivo para el siguiente nivel.`,
+    metricas: {...obtenerMetricasComunesDesafio(resultados), asignacionesColorObjetivo:n},
+    claveDesempate:[n]});
 }
 
 function evaluarCieloEsLimite(resultados) {
@@ -1248,9 +1272,11 @@ async function generarImagenResultadoDesafio() {
   if (!canvas || !contexto) {
     throw new Error("El navegador no permite crear la imagen del desafío.");
   }
+
   const { desafio, evaluacion, resultados, claveFecha, intento, esPrueba } = ultimoResultadoCompartibleDesafio;
   const ancho = canvas.width;
   const alto = canvas.height;
+  const cantidadResultados = Array.isArray(resultados) ? resultados.length : 0;
 
   contexto.clearRect(0, 0, ancho, alto);
   contexto.fillStyle = "#071426";
@@ -1284,36 +1310,99 @@ async function generarImagenResultadoDesafio() {
   contexto.font = "25px Arial";
   contexto.fillText(esPrueba ? "No consume intentos" : `Intento ${intento || "—"} de ${INTENTOS_DIARIOS_DESAFIO}`, ancho / 2, 565);
 
+  // El bloque de resultados se adapta automáticamente al tamaño del desafío.
+  // 1–8 participantes: 1 columna; 9–12: 2 columnas; 13 o más: 3 columnas.
+  // Así Juegos 15x15 muestra los 15 resultados completos sin salirse del lienzo.
+  const columnas = cantidadResultados >= 13 ? 3 : cantidadResultados >= 9 ? 2 : 1;
+  const margenX = 90;
+  const separacionX = columnas === 1 ? 0 : 14;
+  const anchoDisponible = ancho - margenX * 2;
+  const anchoTarjeta = (anchoDisponible - separacionX * (columnas - 1)) / columnas;
+  const filas = Math.max(1, Math.ceil(cantidadResultados / columnas));
   const inicioY = 635;
-  const altoFila = 80;
+  const finalResultadosY = 1180;
+  const altoDisponible = finalResultadosY - inicioY;
+  const separacionY = columnas === 1 ? 10 : 12;
+  const altoTarjeta = Math.min(
+    columnas === 1 ? 64 : 92,
+    (altoDisponible - separacionY * Math.max(0, filas - 1)) / filas
+  );
+
+  const recortarTextoCanvas = (texto, anchoMaximo) => {
+    let valor = String(texto || "");
+    if (contexto.measureText(valor).width <= anchoMaximo) return valor;
+    while (valor.length > 1 && contexto.measureText(`${valor}…`).width > anchoMaximo) {
+      valor = valor.slice(0, -1);
+    }
+    return `${valor}…`;
+  };
 
   resultados.forEach((resultado, indice) => {
-    const y = inicioY + indice * altoFila;
-    contexto.fillStyle = indice % 2 === 0 ? "#142d4c" : "#102641";
-    contexto.fillRect(92, y - 48, 896, 64);
+    const columna = indice % columnas;
+    const fila = Math.floor(indice / columnas);
+    const x = margenX + columna * (anchoTarjeta + separacionX);
+    const y = inicioY + fila * (altoTarjeta + separacionY);
 
-    // No dibujamos las imágenes locales de las banderas en el canvas.
-    // En páginas abiertas mediante file://, Chrome puede considerar el canvas
-    // contaminado y bloquear canvas.toBlob(). El código del país mantiene una
-    // identificación clara y permite compartir la imagen de forma fiable.
+    contexto.fillStyle = (fila + columna) % 2 === 0 ? "#142d4c" : "#102641";
+    contexto.fillRect(x, y, anchoTarjeta, altoTarjeta);
+
+    if (columnas === 1) {
+      contexto.fillStyle = "#294766";
+      contexto.fillRect(x + 20, y + 8, 76, altoTarjeta - 16);
+      contexto.fillStyle = "#ffffff";
+      contexto.font = "700 20px Arial";
+      contexto.textAlign = "center";
+      contexto.fillText(resultado.pais.codigo || "?", x + 58, y + altoTarjeta / 2 + 7);
+
+      contexto.textAlign = "left";
+      contexto.fillStyle = "#ffffff";
+      contexto.font = "700 25px Arial";
+      contexto.fillText(recortarTextoCanvas(resultado.pais.nombre, 250), x + 118, y + 27);
+      contexto.fillStyle = "#a9bad0";
+      contexto.font = "22px Arial";
+      contexto.fillText(recortarTextoCanvas(resultado.deporte.nombre, 250), x + 413, y + 27);
+
+      contexto.textAlign = "right";
+      contexto.fillStyle = "#ffffff";
+      contexto.font = "700 22px Arial";
+      contexto.fillText(`🥇${resultado.oros}  🥈${resultado.platas}  🥉${resultado.bronces}`, x + anchoTarjeta - 28, y + 27);
+      return;
+    }
+
+    // Diseño compacto para desafíos grandes: país + deporte + medallero.
+    const codigoAncho = columnas === 3 ? 52 : 62;
     contexto.fillStyle = "#294766";
-    contexto.fillRect(112, y - 40, 76, 48);
+    contexto.fillRect(x + 12, y + 12, codigoAncho, 34);
     contexto.fillStyle = "#ffffff";
-    contexto.font = "700 20px Arial";
+    contexto.font = columnas === 3 ? "700 15px Arial" : "700 17px Arial";
     contexto.textAlign = "center";
-    contexto.fillText(resultado.pais.codigo || "?", 150, y - 9);
+    contexto.fillText(resultado.pais.codigo || "?", x + 12 + codigoAncho / 2, y + 35);
 
     contexto.textAlign = "left";
     contexto.fillStyle = "#ffffff";
-    contexto.font = "700 25px Arial";
-    contexto.fillText(resultado.pais.nombre, 210, y - 14);
+    contexto.font = columnas === 3 ? "700 18px Arial" : "700 21px Arial";
+    contexto.fillText(
+      recortarTextoCanvas(resultado.pais.nombre, anchoTarjeta - codigoAncho - 38),
+      x + codigoAncho + 24,
+      y + 34
+    );
+
     contexto.fillStyle = "#a9bad0";
-    contexto.font = "22px Arial";
-    contexto.fillText(resultado.deporte.nombre, 505, y - 14);
+    contexto.font = columnas === 3 ? "17px Arial" : "19px Arial";
+    contexto.fillText(
+      recortarTextoCanvas(resultado.deporte.nombre, anchoTarjeta - 24),
+      x + 12,
+      y + altoTarjeta - 17
+    );
+
     contexto.textAlign = "right";
     contexto.fillStyle = "#ffffff";
-    contexto.font = "700 22px Arial";
-    contexto.fillText(`🥇${resultado.oros}  🥈${resultado.platas}  🥉${resultado.bronces}`, 958, y - 14);
+    contexto.font = columnas === 3 ? "700 16px Arial" : "700 18px Arial";
+    contexto.fillText(
+      `🥇${resultado.oros}  🥈${resultado.platas}  🥉${resultado.bronces}`,
+      x + anchoTarjeta - 12,
+      y + altoTarjeta - 17
+    );
   });
 
   contexto.textAlign = "center";

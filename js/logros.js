@@ -19,7 +19,106 @@ const CATEGORIAS_LOGROS = {
   RECORDS: "records"
 };
 
+const LOGRO_ANFITRIONES = "potencia_anfitriona";
+const OBJETIVO_ANFITRIONES = 10;
+const RECOMPENSA_ANFITRIONES = "Elegir futuras sedes olímpicas entre tres candidaturas del COI, cuando no haya sede fijada.";
+
+// El historial es la fuente de verdad: una edición cuenta una sola vez.
+function edicionesOroAnfitrion(carrera) {
+  const historicas = obtenerSedesHistoricasCarrera();
+  return (carrera?.historialEdiciones || []).filter(e => {
+    const anioFuturo = historicas.at(-1)?.anio + 4*(e.edicion-historicas.length);
+    const sede = historicas[e.edicion - 1] || e.sede || carrera.sedesFuturas?.find(s=>s.anio===(e.anio || anioFuturo));
+    return sede?.codigoPais && e.resultados?.some(r => r.paisCodigo === sede.codigoPais && r.oros > 0 && !r.sancionado && !r.retirado);
+  });
+}
+function progresoAnfitriones(contexto = null, carrera = estadoCarrera) {
+  let n = edicionesOroAnfitrion(carrera).length;
+  if (contexto && contexto.numeroEdicion === carrera.juegosDisputados + 1) {
+    const sede = obtenerSedeCarreraPorEdicion(contexto.numeroEdicion);
+    if (sede?.codigoPais && contexto.resultados.some(r => r.pais?.codigo === sede.codigoPais && r.oros > 0 && !r.sancionado && !r.retirado)) n++;
+  }
+  return n;
+}
+function sincronizarLogroAnfitriones(carrera) {
+  const exitos = edicionesOroAnfitrion(carrera);
+  if (exitos.length >= OBJETIVO_ANFITRIONES && !carrera.logrosConseguidos.includes(LOGRO_ANFITRIONES)) {
+    const e = exitos[OBJETIVO_ANFITRIONES - 1];
+    carrera.logrosConseguidos.push(LOGRO_ANFITRIONES);
+    carrera.detalleLogros[LOGRO_ANFITRIONES] = {edicion:e.edicion, fecha:e.fecha || ""};
+  }
+}
+// C2.1.40b · Referencia fija: JJOO de verano hasta París 2024.
+const LOGRO_SIN_MEDALLA_C2140B='rompiendo_medallero';
+const LOGRO_SIN_ORO_C2140B='oro_para_historia';
+function cumpleLogroHistoricoC2140b(id,r){
+  if(!r||r.sancionado||r.retirado)return false;
+  const p=PAISES.find(p=>p.codigo===(r.paisCodigo??r.pais?.codigo));
+  if(id===LOGRO_SIN_MEDALLA_C2140B)return p?.sin_medalla_olimpica===true&&(r.oros+r.platas+r.bronces)>0;
+  return id===LOGRO_SIN_ORO_C2140B&&p?.sin_oro_olimpico===true&&r.oros>0;
+}
+function sincronizarLogrosHistoricosC2140b(c,rng=Math.random){
+  if(!c.logrosDesbloqueados)return;
+  for(const id of [LOGRO_SIN_MEDALLA_C2140B,LOGRO_SIN_ORO_C2140B]){
+    const e=c.historialEdiciones.find(e=>e.resultados.some(r=>cumpleLogroHistoricoC2140b(id,r)));
+    if(e&&!c.logrosConseguidos.includes(id)){
+      c.logrosConseguidos.push(id);
+      c.detalleLogros[id]={edicion:e.edicion,fecha:e.fecha||''};
+      c.progresoLogros[id]={actual:1,objetivo:1,texto:'Completado',edicion:e.edicion};
+    }
+  }
+  if(!c.logrosConseguidos.includes(LOGRO_SIN_MEDALLA_C2140B))return;
+  c.premioMedalleroC2140b??={estado:'pendiente',pais:null};
+  // No cambiar la colección en mitad de un plan de edición ya persistido.
+  if(c.premioMedalleroC2140b.estado==='entregado'||RTGLegadoAnfitrion.plan(c)||c.eventoSanLuis1904?.draft)return;
+  const candidatos=PAISES.filter(p=>RTGInicioCarrera.desbloqueoPorLogro(p,LOGRO_SIN_MEDALLA_C2140B)&&p.sin_oro_olimpico===true&&!c.paisesDesbloqueados.includes(p.codigo));
+  if(!candidatos.length)return;
+  const elegido=candidatos[Math.floor(rng()*candidatos.length)];
+  c.paisesDesbloqueados.push(elegido.codigo);
+  c.premioMedalleroC2140b={estado:'entregado',pais:elegido.codigo,candidatos:candidatos.map(p=>p.codigo)};
+  sincronizarDesbloqueoPlantillaC2147(c);
+}
+function textoPremioMedalleroC2140b(c=estadoCarrera){
+  const p=c?.premioMedalleroC2140b;
+  if(p?.estado==='entregado')return `País desbloqueado: ${PAISES.find(x=>x.codigo===p.pais)?.nombre||p.pais}.`;
+  const disponible=PAISES.some(x=>RTGInicioCarrera.desbloqueoPorLogro(x,LOGRO_SIN_MEDALLA_C2140B)&&x.sin_oro_olimpico===true&&!c?.paisesDesbloqueados.includes(x.codigo));
+  return disponible?'Sorteo pendiente: se realizará al cerrar la edición en curso.':'Sorteo pendiente: todavía no hay un país sin oro disponible para incorporar.';
+}
+const LOGRO_POLIVALENCIA_MEDALLAS_C2165='pais_medallas_diez_deportes';
+const LOGRO_POLIVALENCIA_OROS_C2165='pais_oros_diez_deportes';
+const esPolivalenciaC2165=l=>l?.tipo==='polivalencia_pais';
+function progresoPolivalenciaC2165(logro,c=estadoCarrera,contexto=null){
+  const porPais=new Map();
+  function sumar(r){
+    if(r.sancionado||r.retirado||!(logro.oros?r.oros>0:r.oros+r.platas+r.bronces>0))return;
+    const k=r.paisCodigo??r.pais?.codigo,d=r.deporteCodigo??r.deporte?.codigo;
+    if(!k||!d)return;if(!porPais.has(k))porPais.set(k,new Set());porPais.get(k).add(d);
+  }
+  for(const e of c?.historialEdiciones||[])for(const r of e.resultados||[])sumar(r);
+  if(contexto&&contexto.numeroEdicion>c.juegosDisputados)for(const r of contexto.resultados||[])sumar(r);
+  const conseguido=c.detalleLogros?.[logro.id];
+  if(conseguido?.pais&&Array.isArray(conseguido.deportes))return {pais:conseguido.pais,deportes:conseguido.deportes,cantidad:conseguido.deportes.length};
+  const candidatos=[...porPais].sort((a,b)=>b[1].size-a[1].size||a[0].localeCompare(b[0]));
+  const [pais='',deportes=new Set()]=candidatos[0]||[];
+  return {pais,deportes:[...deportes],cantidad:deportes.size};
+}
+function prepararPremioEquipoC2165(c,rng=Math.random){
+  if(c.premioPolivalenciaC2165)return c.premioPolivalenciaC2165;
+  const pool=DEPORTES.filter(d=>estaActivo(d)&&d.categoria==='equipo'&&!c.deportesDesbloqueados.includes(d.codigo)).map(d=>d.codigo),candidatos=[];
+  while(pool.length&&candidatos.length<3)candidatos.push(pool.splice(Math.floor(rng()*pool.length),1)[0]);
+  const ganador=candidatos.length?candidatos[Math.floor(rng()*candidatos.length)]:'';
+  return c.premioPolivalenciaC2165={candidatos,ganador,estado:ganador?'pendiente':'agotado'};
+}
+function textoPremioEquipoC2165(c=estadoCarrera){
+  const p=c?.premioPolivalenciaC2165;
+  return p?.estado==='entregado'?`Deporte desbloqueado: ${DEPORTES.find(d=>d.codigo===p.ganador)?.nombre||p.ganador}.`:p?.estado==='agotado'?'Ya no quedan deportes de equipo por desbloquear.':'Sorteo de un deporte de equipo pendiente.';
+}
 const LOGROS = [
+  {id:LOGRO_POLIVALENCIA_MEDALLAS_C2165,nombre:'Un país para todo',descripcion:'Consigue medallas con un mismo país en 10 deportes diferentes.',categoria:CATEGORIAS_LOGROS.ACUMULATIVO,tipo:'polivalencia_pais',objetivo:10,oros:false,experiencia:400,recompensa:'Sorteo de un deporte de equipo todavía bloqueado.',activo:true},
+  {id:LOGRO_POLIVALENCIA_OROS_C2165,nombre:'La potencia definitiva',descripcion:'Consigue oros con un mismo país en 10 deportes diferentes.',categoria:CATEGORIAS_LOGROS.ACUMULATIVO,tipo:'polivalencia_pais',objetivo:10,oros:true,experiencia:800,activo:true},
+  {id:LOGRO_SIN_MEDALLA_C2140B,nombre:'Rompiendo el medallero',descripcion:'Consigue una medalla con un país que nunca haya subido al podio en los Juegos Olímpicos de verano (hasta París 2024).',categoria:CATEGORIAS_LOGROS.HAZANA,tipo:LOGRO_SIN_MEDALLA_C2140B,experiencia:0,recompensa:'Desbloquea un país aleatorio sin oro olímpico que aún no tengas en la colección.',activo:true},
+  {id:LOGRO_SIN_ORO_C2140B,nombre:'Un oro para la historia',descripcion:'Consigue un oro con un país que nunca haya sido campeón olímpico de verano (hasta París 2024).',categoria:CATEGORIAS_LOGROS.HAZANA,tipo:LOGRO_SIN_ORO_C2140B,experiencia:0,activo:true},
+  {id: LOGRO_ANFITRIONES, nombre: "Potencia anfitriona", descripcion: `Consigue al menos un oro con el país anfitrión en ${OBJETIVO_ANFITRIONES} ediciones olímpicas diferentes.`, categoria: CATEGORIAS_LOGROS.ACUMULATIVO, tipo: LOGRO_ANFITRIONES, objetivo: OBJETIVO_ANFITRIONES, experiencia: 0, recompensa: RECOMPENSA_ANFITRIONES, activo: true},
 
   {
     id: "ceremonia_inauguracion",
@@ -382,7 +481,7 @@ const LOGROS = [
     id: "cambio_maestro",
     nombre: "Cambio maestro",
     descripcion:
-      "Haz que el país obtenido mediante reroll consiga el mejor rendimiento normalizado de la delegación.",
+      "Consigue que el país incorporado mediante reroll obtenga el mayor número de oros de la delegación.",
     categoria: CATEGORIAS_LOGROS.REROLL,
     tipo: "pais_reroll_mejor_rendimiento",
     experiencia: 400,
@@ -617,21 +716,27 @@ const LOGROS_PENDIENTES = LOGROS.filter(
 /* MOTOR DE COMPROBACIÓN DE LOGROS ACTIVOS                    */
 /* ========================================================= */
 
+// C2.1.46: el centenar personal conserva ID, EXP y ventana de cómputo.
+// Las Carreras anteriores mantienen La Roja olímpica; las nuevas usan su emblema.
+function personalizarLogroEmblemaC2146(logro, carrera = estadoCarrera) {
+  if (logro?.id === "equilibrio_perfecto" && carrera?.logrosConseguidos?.includes(logro.id)) {
+    // La recompensa histórica era fija. Solo los nuevos logros guardan la EXP variable.
+    return {...logro, experiencia:carrera.detalleLogros?.[logro.id]?.experiencia ?? logro.experiencia};
+  }
+  if (!logro || logro.id !== "cien_medallas_espana" || !carrera?.inicioProceduralC2146) return logro;
+  const pais = PAISES.find(p => p.codigo === carrera.emblemCountryId);
+  return pais ? {...logro, pais:pais.codigo, nombre:"El orgullo de nuestra bandera",
+    descripcion:`Consigue 100 medallas con ${pais.nombre}, tu país emblema, desde que se desbloquean los logros.`} : logro;
+}
 function obtenerLogroPorId(idLogro) {
-  return LOGROS.find(
-    (logro) => logro.id === idLogro
-  ) || null;
+  return personalizarLogroEmblemaC2146(LOGROS.find(logro => logro.id === idLogro) || null);
 }
 
 function obtenerLogrosDisponiblesCarrera() {
-  return LOGROS_ACTIVOS.filter((logro) => {
-    if (
-      logro.categoria === CATEGORIAS_LOGROS.REROLL &&
-      !estadoCarrera?.rerollDesbloqueado
-    ) {
-      return false;
-    }
-
+  return LOGROS_ACTIVOS.map(logro => personalizarLogroEmblemaC2146(logro)).filter((logro) => {
+    if (logro.id === "cien_medallas_espana" && !estadoCarrera?.paisesDesbloqueados.includes(logro.pais)) return false;
+    if (logro.id === "dream_team" && !estadoCarrera?.deportesDesbloqueados.includes("baloncesto")) return false;
+    if (logro.categoria === CATEGORIAS_LOGROS.REROLL && !estadoCarrera?.rerollDesbloqueado) return false;
     return true;
   });
 }
@@ -866,6 +971,10 @@ function comprobarLogroActivo(
     estadoCarrera.estadisticasLogros;
 
   switch (logro.tipo) {
+    case LOGRO_SIN_MEDALLA_C2140B:
+    case LOGRO_SIN_ORO_C2140B: return resultados.some(r=>cumpleLogroHistoricoC2140b(logro.tipo,r));
+    case LOGRO_ANFITRIONES: return progresoAnfitriones(contexto) >= logro.objetivo;
+    case 'polivalencia_pais': return progresoPolivalenciaC2165(logro,estadoCarrera,contexto).cantidad>=logro.objetivo;
     case "ceremonia_inauguracion":
       return false;
 
@@ -1062,29 +1171,10 @@ function comprobarLogroActivo(
         return false;
       }
 
-      const disponibles =
-        resultadoReroll.deporte
-          .tamanoSimulacion *
-        (
-          resultadoReroll.deporte
-            .medallasPorPrueba || 3
-        );
+      return !resultadoReroll.sancionado && !resultadoReroll.retirado &&
+        resultadoReroll.oros > 0 && resultados.every(r =>
+          r.sancionado || r.retirado || r.oros <= resultadoReroll.oros);
 
-      const rendimientoReroll =
-        disponibles > 0
-          ? (
-              resultadoReroll.oros +
-              resultadoReroll.platas +
-              resultadoReroll.bronces
-            ) / disponibles
-          : 0;
-
-      return (
-        rendimientoReroll >=
-        obtenerMejorRendimientoNormalizado(
-          resultados
-        )
-      );
     }
 
     case "rerolls_acumulados":
@@ -1229,7 +1319,16 @@ function comprobarLogrosEdicion(
         new Date().toISOString()
     };
 
-    logrosNuevos.push(logro);
+    if(esPolivalenciaC2165(logro)){
+      const p=progresoPolivalenciaC2165(logro,estadoCarrera,contexto);
+      Object.assign(estadoCarrera.detalleLogros[logro.id],{pais:p.pais,deportes:p.deportes});
+      if(logro.id===LOGRO_POLIVALENCIA_MEDALLAS_C2165)prepararPremioEquipoC2165(estadoCarrera);
+    }
+    if (logro.id === "equilibrio_perfecto") {
+      const experiencia = contexto.oros * 100;
+      estadoCarrera.detalleLogros[logro.id].experiencia = experiencia;
+      logrosNuevos.push({...logro, experiencia});
+    } else logrosNuevos.push(logro);
   });
 
   return {
@@ -1286,6 +1385,10 @@ function calcularProgresoLogro(
     ).length;
 
   switch (logro.tipo) {
+    case 'polivalencia_pais': {
+      const p=progresoPolivalenciaC2165(logro,estadoCarrera,contexto),nombre=PAISES.find(x=>x.codigo===p.pais)?.nombre;
+      return {actual:Math.min(logro.objetivo,p.cantidad),objetivo:logro.objetivo,texto:`${nombre?nombre+' · ':''}${Math.min(logro.objetivo,p.cantidad)} / ${logro.objetivo} deportes`};
+    }
     case "oros_minimos_edicion":
       return {
         actual: Math.min(
@@ -1747,7 +1850,7 @@ function actualizarProgresoParcialLogros(
     estadoCarrera.progresoLogros = {};
   }
 
-  LOGROS_ACTIVOS.forEach((logro) => {
+  LOGROS_ACTIVOS.map(logro => personalizarLogroEmblemaC2146(logro)).forEach((logro) => {
     if (
       estadoCarrera.logrosConseguidos.includes(
         logro.id
@@ -1811,6 +1914,14 @@ function actualizarProgresoParcialLogros(
 function obtenerProgresoGuardadoLogro(
   logro
 ) {
+  if(esPolivalenciaC2165(logro)){
+    const p=progresoPolivalenciaC2165(logro),nombre=PAISES.find(x=>x.codigo===p.pais)?.nombre,n=Math.min(logro.objetivo,p.cantidad);
+    return {actual:n,objetivo:logro.objetivo,porcentaje:100*n/logro.objetivo,texto:`${nombre?nombre+' · ':''}${n} / ${logro.objetivo} deportes`,deportes:p.deportes};
+  }
+  if (logro.id === LOGRO_ANFITRIONES) {
+    const n = Math.min(logro.objetivo, progresoAnfitriones());
+    return {actual:n, objetivo:logro.objetivo, porcentaje:100*n/logro.objetivo, texto:`${n} / ${logro.objetivo} ediciones con oro`};
+  }
   if (
     estadoCarrera.logrosConseguidos.includes(
       logro.id
@@ -1874,6 +1985,7 @@ function crearHtmlProgresoLogro(
           ${progreso.porcentaje} %
         </strong>
       </div>
+      ${esPolivalenciaC2165(logro)&&progreso.deportes?.length?`<details class="detalle-polivalencia-c2165"><summary>Ver deportes</summary><p>${progreso.deportes.map(k=>escaparDatoMedallero(DEPORTES.find(d=>d.codigo===k)?.nombre||k)).join(' · ')}</p></details>`:''}
     </div>
   `;
 }

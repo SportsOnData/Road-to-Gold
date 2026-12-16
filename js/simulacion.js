@@ -4,63 +4,215 @@
   Ceremonia, resultados y conexión con el motor olímpico.
 */
 
+
+// Previa olímpica: selección informativa independiente de los resultados.
+const RELEVANCIA_MINIMA_PREVIA = 30;
+
+function calcularRelevanciaPrevia(nota, notaEfectiva, variabilidad) {
+  const cambio = Math.abs(notaEfectiva - nota);
+  const sigma = DESVIACION_FORMA_OLIMPICA[variabilidad] ?? 0.55;
+  const totalMedalla = n => interpolarCurvaMotor(CURVA_MEDALLA_EXPERIMENTAL, n);
+  const impacto = Math.abs(totalMedalla(notaEfectiva) - totalMedalla(nota));
+  return Math.round(100 * (
+    0.4 * Math.min(1, cambio / sigma / 2.5) +
+    0.2 * Math.min(1, cambio / 2) +
+    0.4 * Math.min(1, impacto / 0.2)
+  ));
+}
+
+function prepararPreviaOlimpica(elecciones) {
+  const usados = new Set();
+  const recientes=RTGNoticias.recientes(modoJuegoActual===MODO_CARRERA?estadoCarrera?.historialEdiciones:[]);
+  return elecciones.map(({ deporte, pais, color }) => {
+    if(modoJuegoActual===MODO_CARRERA&&RTGSanLuis.bloqueado(pais.codigo,deporte.codigo))throw Error("Asignación prohibida por sanción vigente.");
+    const notaBase = obtenerNotaPais(pais, deporte.codigo);
+    const componentes=RTGAnfitrion.componentesCompeticion(pais,deporte.codigo);
+    const notaPreAnfitrion=componentes?.previa??notaBase;
+    const anfitrion = RTGAnfitrion.enDraft(pais);
+    const nota = componentes?.notaCompeticion??notaBase;
+    if(modoJuegoActual===MODO_CARRERA) color=obtenerColor(nota,deporte.codigo);
+    const numeroPruebas = Number(deporte.tamanoSimulacion);
+    const variabilidad = RTGSanLuis.variabilidadEdicion(deporte);
+    const notaEfectiva = generarNotaEfectivaExperimental(nota, variabilidad);
+    const relevancia = calcularRelevanciaPrevia(nota, notaEfectiva, variabilidad);
+    const noticiaPublicada = !RTGSanLuis.afectado(pais,deporte) && relevancia >= RELEVANCIA_MINIMA_PREVIA &&
+      RTGNoticias.publicarPrevia(relevancia, undefined, modoJuegoActual===MODO_CARRERA && relevancia<80);
+    const fila = { deporte, pais, color, nota, notaBase, notaPreAnfitrion, componentes, anfitrion, numeroPruebas, variabilidad,
+      notaEfectiva, relevancia, noticiaPublicada, anioCarrera: modoJuegoActual === MODO_CARRERA ? obtenerSedeEdicionEnCursoCarrera()?.anio : null };
+    fila.noticia = noticiaPublicada ? RTGNoticias.seleccionarPrevia(fila, usados, undefined, recientes) : null;
+    fila.noticiaPublicada = Boolean(fila.noticia);
+    return fila;
+  });
+}
+
 function comenzarJuegos() {
+  if (modoJuegoActual !== MODO_PARTIDA_RAPIDA && modoJuegoActual !== MODO_CARRERA) {
+    ejecutarJuegos();
+    return;
+  }
+  const preparacion = prepararPreviaOlimpica(asignaciones);
+  const noticias = preparacion.filter(fila => fila.noticiaPublicada)
+    .sort((a, b) => b.relevancia - a.relevancia);
+  if (!noticias.length) {
+    ejecutarJuegos(preparacion);
+    return;
+  }
+  const pantalla = document.querySelector("#pantallaPreviaOlimpica");
+  const lista = document.querySelector("#listaNoticiasPrevia");
+  const boton = document.querySelector("#botonContinuarPrevia");
+  lista.replaceChildren();
+  noticias.forEach(fila => {
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "noticia-previa";
+    const identidad = document.createElement("p");
+    identidad.className = "identidad-noticia-previa";
+    identidad.textContent = `${fila.pais.nombre} · ${fila.deporte.nombre}`;
+    const titular = document.createElement("h2");
+    titular.textContent = fila.noticia.titulo;
+    const cuerpo = document.createElement("p");
+    cuerpo.className = "cuerpo-noticia-previa";
+    cuerpo.textContent = fila.noticia.texto;
+    const texto = document.createElement("div");
+    texto.append(identidad, titular, cuerpo);
+    const marco = document.createElement("div");
+    marco.className = "bandera-noticia-previa";
+    const bandera = document.createElement("img");
+    const alternativa = document.createElement("span");
+    marco.append(bandera, alternativa);
+    cargarBandera(bandera, alternativa, fila.pais);
+    tarjeta.append(texto, marco);
+    lista.append(tarjeta);
+  });
+  boton.disabled = false;
+  boton.onclick = () => {
+    boton.disabled = true;
+    boton.onclick = null;
+    ejecutarJuegos(preparacion);
+  };
+  mostrarPantalla(pantalla);
+  pantalla.scrollIntoView({ block: "start" });
+  boton.focus({ preventScroll: true });
+}
+
+function ejecutarJuegos(preparacion = null) {
   cambiarEtapaAnalitica("simulation", "simulation_start");
-  resumenLogrosConseguidos.classList.add(
-    "oculto"
-  );
 
+  resumenLogrosConseguidos.classList.add("oculto");
   resumenLogrosConseguidos.open = false;
-
   listaLogrosConseguidos.innerHTML = "";
-
-  resumenRecordsCarrera.classList.add(
-    "oculto"
-  );
-
+  resumenRecordsCarrera.classList.add("oculto");
   resumenRecordsCarrera.open = false;
-
   listaRecordsCarrera.innerHTML = "";
 
-  resultadosJuegos = asignaciones.map(
-  ({ deporte, pais, color }) => {
-      const nota = obtenerNotaPais(
-        pais,
-        deporte.codigo
-      );
-
-      const numeroPruebas =
-  Number(deporte.tamanoSimulacion);
-
-  const variabilidad =
-   Number(deporte.variabilidad);
-
-  const medallas = simularDeporte(
-    nota,
-    numeroPruebas,
-    variabilidad
-  );
-
-  const fortuna = calcularFortunaResultado(
-    nota,
-    numeroPruebas,
-    variabilidad,
-    medallas
-  );
-
-  return {
-  deporte: deporte,
-  pais: pais,
-  color: color,
-  oros: medallas.oros,
-  platas: medallas.platas,
-  bronces: medallas.bronces,
-  fortuna: fortuna
-};
-    }
-  );
-
+  resultadosJuegos = calcularResultadosEdicion(preparacion);
+  RTGSanLuis.guardarResultados(resultadosJuegos);
+  RTGLegadoAnfitrion.guardarResultados(resultadosJuegos);
   iniciarCeremoniaJuegos();
+}
+
+// Compartido por la partida normal y la simulación de pruebas.
+function calcularResultadosEdicion(preparacion = null) {
+  // Motor 2.1 único. Narrativa en Partida rápida y Carrera.
+  const conNoticias = modoJuegoActual === MODO_PARTIDA_RAPIDA || modoJuegoActual === MODO_CARRERA;
+  const filas = conNoticias
+    ? (preparacion ?? prepararPreviaOlimpica(asignaciones))
+    : asignaciones.map(({ deporte, pais, color }) => ({
+        deporte, pais, color,
+        nota: obtenerNotaPais(pais, deporte.codigo),
+        numeroPruebas: Number(deporte.tamanoSimulacion),
+        variabilidad: Number(deporte.variabilidad)
+      }));
+  const historiasFinalesUsadas = new Set();
+  const recientes=RTGNoticias.recientes(modoJuegoActual===MODO_CARRERA?estadoCarrera?.historialEdiciones:[]);
+  return filas.map(({ deporte, pais, color, nota, numeroPruebas, variabilidad, notaEfectiva, noticia, anfitrion, notaBase, notaPreAnfitrion, componentes }) => {
+    if(modoJuegoActual===MODO_CARRERA&&RTGSanLuis.bloqueado(pais.codigo,deporte.codigo))throw Error("Asignación prohibida por sanción vigente.");
+    const medallas = RTGSanLuis.simular(pais,deporte,nota,numeroPruebas,variabilidad,notaEfectiva) ?? simularDeporteExperimentalDetallado(nota, numeroPruebas, variabilidad, notaEfectiva);
+    const retirado = RTGSanLuis.afectado(pais,deporte) && RTGSanLuis.evento().resultado === "retirada";
+    const notaReferencia=modoJuegoActual===MODO_CARRERA&&estadoCarrera
+      ? Math.max(0,Math.min(10,obtenerNotaPais(pais,deporte.codigo)+RTGLegadoAnfitrion.estructural(pais.codigo,deporte.codigo,estadoCarrera))) : nota;
+    const fortuna = medallas.sancionado || retirado ? RTGSanLuis.fortunaExclusion(Boolean(medallas.sancionado)) : calcularFortunaResultado(notaReferencia, numeroPruebas, variabilidad, medallas);
+    const historiaFinal = conNoticias && !RTGSanLuis.afectado(pais,deporte) ? RTGNoticias.seleccionarFinal(
+      { deporte, pais, nota, numeroPruebas, anioCarrera:modoJuegoActual===MODO_CARRERA?obtenerSedeEdicionEnCursoCarrera()?.anio:null, resultado: { ...medallas, fortuna } }, noticia, historiasFinalesUsadas, undefined, recientes
+    ) : null;
+    return { deporte, pais, color, ...(anfitrion?{anfitrion:true,notaBase,notaAnfitrion:componentes?.sinContinental??nota}:{}), ...(componentes?{notaBase,notaPreAnfitrion,notaCompeticion:nota,notaReferencia,componentes}:{}), ...medallas, ...(retirado?{retirado:true}:{}), fortuna, noticia, historiaFinal };
+  });
+
+}
+
+function obtenerSedeEdicionEnCursoCarrera() {
+  if (modoJuegoActual !== MODO_CARRERA || typeof obtenerSedeSiguienteCarrera !== "function") {
+    return null;
+  }
+
+  return obtenerSedeSiguienteCarrera();
+}
+
+function cargarBanderaSedeCarrera(imagen, alternativa, sede) {
+  if (!imagen || !alternativa || !sede) return;
+
+  imagen.style.display = "none";
+  alternativa.style.display = "grid";
+  alternativa.textContent = sede.codigoPais || "?";
+
+  imagen.onload = function () {
+    imagen.style.display = "block";
+    alternativa.style.display = "none";
+  };
+
+  imagen.onerror = function () {
+    imagen.style.display = "none";
+    alternativa.style.display = "grid";
+  };
+
+  imagen.alt = `Bandera de ${sede.pais}`;
+  imagen.src = rutaBandera(sede.pais);
+}
+
+function actualizarIdentidadSedeCeremonia() {
+  const sede = obtenerSedeEdicionEnCursoCarrera();
+  const esCarreraConSede = modoJuegoActual === MODO_CARRERA && Boolean(sede);
+
+  solapaSedeCeremonia?.classList.toggle("oculto", !esCarreraConSede);
+
+  if (!esCarreraConSede) return;
+
+  if (textoSolapaSedeCeremonia) {
+    textoSolapaSedeCeremonia.textContent = `${sede.ciudad.toUpperCase()} ${sede.anio}`;
+  }
+
+  if (paisSolapaSedeCeremonia) {
+    paisSolapaSedeCeremonia.textContent = sede.pais;
+  }
+
+  cargarBanderaSedeCarrera(
+    banderaSolapaSedeCeremonia,
+    banderaSolapaSedeCeremoniaAlternativa,
+    sede
+  );
+}
+
+function mostrarPresentacionSedeCarrera() {
+  const sede = obtenerSedeEdicionEnCursoCarrera();
+
+  if (!sede || !pantallaSedeCarrera) {
+    comenzarCeremoniaTrasPresentacionSede();
+    return;
+  }
+
+  nombreSedeCarrera.textContent = `${sede.ciudad} ${sede.anio}`;
+  paisSedeCarrera.textContent = sede.pais;
+  cargarBanderaSedeCarrera(
+    banderaSedeCarrera,
+    banderaSedeCarreraAlternativa,
+    sede
+  );
+
+  mostrarPantalla(pantallaSedeCarrera);
+}
+
+function comenzarCeremoniaTrasPresentacionSede() {
+  actualizarMedalleroAcumuladoCeremonia();
+  mostrarDeporteCeremonia();
 }
 
 function iniciarCeremoniaJuegos() {
@@ -75,11 +227,23 @@ function iniciarCeremoniaJuegos() {
     bronces: 0
   };
 
-  actualizarMedalleroAcumuladoCeremonia();
-  mostrarDeporteCeremonia();
+  if (modoJuegoActual === MODO_CARRERA) {
+    mostrarPresentacionSedeCarrera();
+    return;
+  }
+
+  comenzarCeremoniaTrasPresentacionSede();
 }
 
 function ordenarResultadosCeremonia(resultados) {
+  const orden = ordenarResultadosCeremoniaBase(resultados);
+  if (modoJuegoActual !== MODO_CARRERA) return orden;
+  const i = orden.findIndex(r => r.anfitrion === true && !r.sancionado && !r.retirado);
+  if (i > 0) orden.unshift(...orden.splice(i, 1));
+  return orden;
+}
+
+function ordenarResultadosCeremoniaBase(resultados) {
   const resultadosGrandes = resultados.filter(
     (resultado) => {
       const codigo = resultado.deporte.codigo;
@@ -125,6 +289,8 @@ function ordenarResultadosCeremonia(resultados) {
     const orden = [
       deporteInicial,
       ...restantesMezclados,
+      // Carrera puede incluir más de tres deportes grandes.
+      ...grandesMezclados.slice(3),
       deporteFinal
     ];
 
@@ -159,6 +325,8 @@ function mostrarDeporteCeremonia() {
   }
 
   mostrarPantalla(pantallaCeremonia);
+  actualizarIdentidadSedeCeremonia();
+  document.getElementById("contenidoCeremoniaC2131").scrollTop = 0;
 
   progresoCeremonia.textContent =
     `DEPORTE ${indiceCeremonia + 1} DE ` +
@@ -180,7 +348,7 @@ function mostrarDeporteCeremonia() {
   );
 
   marcoCeremonia.className =
-    `marco-ceremonia eleccion-${resultado.color}`;
+    `marco-ceremonia eleccion-${resultado.sancionado?"negro":resultado.color}`;
 
   resultadoCeremonia.classList.add("oculto");
 
@@ -226,9 +394,7 @@ function revelarResultadoCeremonia() {
 
   resultadoCeremonia.classList.remove("oculto");
 
-  mostrarValoracionCeremonia(
-    resultado.fortuna
-  );
+  if(resultado.sancionado||resultado.retirado){textoActuacionCeremonia.textContent=resultado.fortuna.texto;textoActuacionCeremonia.className="texto-actuacion-ceremonia";}else mostrarValoracionCeremonia(resultado.fortuna);
 
   medalleroAcumuladoCeremonia.oros +=
     resultado.oros;
@@ -373,6 +539,10 @@ function limpiarTemporizadoresCeremonia() {
   temporizadorAvanzarCeremonia = null;
 }
 
+function escaparTextoHistoria(texto) {
+  return String(texto).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
 function mostrarResultadosJuegos() {
   let orosAcumulados = 0;
   let platasAcumuladas = 0;
@@ -390,11 +560,11 @@ function mostrarResultadosJuegos() {
     : resultado.fortuna.indice.toFixed(2);
 
 return `
-  <div class="fila-resultado eleccion-${resultado.color}">
+  <div class="fila-resultado eleccion-${resultado.sancionado?"negro":resultado.color}">
 
     <strong>${resultado.deporte.nombre}</strong>
 
-    <span>${resultado.pais.nombre}</span>
+    <span>${resultado.pais.nombre}${resultado.sancionado?" · Sancionado":resultado.retirado?" · Excluido":""}</span>
 
     <span class="cantidad-medalla">
       ${resultado.oros}
@@ -408,7 +578,7 @@ return `
       ${resultado.bronces}
     </span>
 
-    <span
+    ${resultado.sancionado||resultado.retirado?`<span class="indicador-fortuna"><small>${resultado.fortuna.texto}</small></span>`:`<span
       class="indicador-fortuna
       ${resultado.fortuna.clase}"
       title="
@@ -428,8 +598,9 @@ return `
       <small>
         ${resultado.fortuna.texto}
       </small>
-    </span>
+    </span>`}
 
+    ${resultado.historiaFinal ? `<p class="historia-resultado">${escaparTextoHistoria(resultado.historiaFinal.texto)}</p>` : ""}
   </div>
 `;
     })
@@ -510,7 +681,7 @@ return `
   zonaRecords.classList.add("oculto");
 
   botonNuevaPartida.textContent =
-    "Volver al menú de Carrera";
+    "Volver a Carrera";
 
   botonCompartirResultado.classList.add(
     "oculto"
@@ -524,8 +695,17 @@ return `
     "oculto"
   );
 
-  const resumenCarrera =
-    registrarResultadosCarrera();
+  let resumenCarrera;
+  try { resumenCarrera = registrarResultadosCarrera(); }
+  catch (error) {
+    avisarErrorGuardado(error);
+    // Mantener la edición calculada en memoria para permitir reintentar el guardado.
+    mostrarPantalla(pantallaResultados);
+    resumenProgresoCarrera.classList.add('oculto');
+    botonNuevaPartida.textContent = 'Reintentar guardado de Carrera';
+    botonNuevaPartida.addEventListener('click', reintentarRegistroCarrera, {once:true, capture:true});
+    return;
+  }
 
   registrarEventoAnalitica("career_edition_complete", {
     edition_number: estadoCarrera.juegosDisputados || 0,
@@ -546,6 +726,7 @@ return `
   );
 
   mostrarPantalla(pantallaResultados);
+  if(!RTGCelebracionesCarrera.mostrar()&&!RTGLegadoAnfitrion.mostrarFinalPendiente()&&desbloqueoPlantillaPendienteC214()) {if(!RTGSanLuis.mostrarFinalPendiente())abrirDesbloqueoPlantillaC214();}
 
   return;
 }
@@ -586,6 +767,7 @@ botonCompartirResultado.classList.remove(
 botonVolverInicioResultados.classList.remove(
   "oculto"
 );
+botonVolverInicioResultados.textContent = "Volver al menú";
 
 mensajeCompartirResultado.classList.add(
   "oculto"
@@ -607,4 +789,9 @@ mostrarCelebracionRecords(
   orosAcumulados,
   numeroTotalMedallas
 );
+}
+
+function reintentarRegistroCarrera(evento) {
+  evento.stopImmediatePropagation();
+  mostrarResultadosJuegos();
 }

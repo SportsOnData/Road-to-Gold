@@ -1,0 +1,194 @@
+{
+  "semilla": 59123,
+  "edicionesPorGrupo": 500,
+  "grupos": {
+    "aleatoria_1": {
+      "ediciones": 500,
+      "participantes": 366,
+      "base": 89,
+      "bonus": 165,
+      "recompensas": 165,
+      "recompensas2": 0,
+      "recompensas3": 0,
+      "todos": 165,
+      "todos3": 0,
+      "ediciones3": 0,
+      "conAfricanos": 366
+    },
+    "aleatoria_2": {
+      "ediciones": 500,
+      "participantes": 745,
+      "base": 163,
+      "bonus": 313,
+      "recompensas": 313,
+      "recompensas2": 44,
+      "recompensas3": 0,
+      "todos": 141,
+      "todos3": 0,
+      "ediciones3": 0,
+      "conAfricanos": 482
+    },
+    "aleatoria_3": {
+      "ediciones": 500,
+      "participantes": 1133,
+      "base": 296,
+      "bonus": 503,
+      "recompensas": 503,
+      "recompensas2": 125,
+      "recompensas3": 14,
+      "todos": 86,
+      "todos3": 14,
+      "ediciones3": 185,
+      "conAfricanos": 499
+    },
+    "aleatoria_4": {
+      "ediciones": 500,
+      "participantes": 1460,
+      "base": 350,
+      "bonus": 645,
+      "recompensas": 614,
+      "recompensas2": 190,
+      "recompensas3": 0,
+      "todos": 41,
+      "todos3": 14,
+      "ediciones3": 369,
+      "conAfricanos": 500
+    },
+    "aleatoria_5": {
+      "ediciones": 500,
+      "participantes": 1798,
+      "base": 447,
+      "bonus": 821,
+      "recompensas": 455,
+      "recompensas2": 0,
+      "recompensas3": 0,
+      "todos": 31,
+      "todos3": 24,
+      "ediciones3": 471,
+      "conAfricanos": 500
+    },
+    "aleatoria_6": {
+      "ediciones": 500,
+      "participantes": 2172,
+      "base": 538,
+      "bonus": 992,
+      "recompensas": 0,
+      "recompensas2": 0,
+      "recompensas3": 0,
+      "todos": 13,
+      "todos3": 13,
+      "ediciones3": 500,
+      "conAfricanos": 500
+    },
+    "priorizarPodio_1": {
+      "ediciones": 500,
+      "participantes": 380,
+      "base": 156,
+      "bonus": 230,
+      "recompensas": 230,
+      "recompensas2": 0,
+      "recompensas3": 0,
+      "todos": 230,
+      "todos3": 0,
+      "ediciones3": 0,
+      "conAfricanos": 380
+    },
+    "priorizarPodio_2": {
+      "ediciones": 500,
+      "participantes": 719,
+      "base": 288,
+      "bonus": 423,
+      "recompensas": 423,
+      "recompensas2": 80,
+      "recompensas3": 0,
+      "todos": 215,
+      "todos3": 0,
+      "ediciones3": 0,
+      "conAfricanos": 471
+    },
+    "priorizarPodio_3": {
+      "ediciones": 500,
+      "participantes": 1099,
+      "base": 415,
+      "bonus": 634,
+      "recompensas": 634,
+      "recompensas2": 188,
+      "recompensas3": 24,
+      "todos": 158,
+      "todos3": 24,
+      "ediciones3": 173,
+      "conAfricanos": 498
+    },
+    "priorizarPodio_4": {
+      "ediciones": 500,
+      "participantes": 1466,
+      "base": 553,
+      "bonus": 876,
+      "recompensas": 782,
+      "recompensas2": 313,
+      "recompensas3": 0,
+      "todos": 104,
+      "todos3": 56,
+      "ediciones3": 374,
+      "conAfricanos": 500
+    },
+    "priorizarPodio_5": {
+      "ediciones": 500,
+      "participantes": 1816,
+      "base": 685,
+      "bonus": 1039,
+      "recompensas": 478,
+      "recompensas2": 0,
+      "recompensas3": 0,
+      "todos": 59,
+      "todos3": 49,
+      "ediciones3": 462,
+      "conAfricanos": 500
+    },
+    "priorizarPodio_6": {
+      "ediciones": 500,
+      "participantes": 2152,
+      "base": 824,
+      "bonus": 1230,
+      "recompensas": 0,
+      "recompensas2": 0,
+      "recompensas3": 0,
+      "todos": 40,
+      "todos3": 40,
+      "ediciones3": 500,
+      "conAfricanos": 500
+    }
+  },
+  "disciplinas": {
+    "aleatoria_otros": {
+      "n": 5524,
+      "base": 693,
+      "bonus": 1702
+    },
+    "aleatoria_natacion": {
+      "n": 1076,
+      "base": 435,
+      "bonus": 779
+    },
+    "aleatoria_atletismo": {
+      "n": 1074,
+      "base": 755,
+      "bonus": 958
+    },
+    "priorizarPodio_otros": {
+      "n": 4801,
+      "base": 922,
+      "bonus": 1875
+    },
+    "priorizarPodio_atletismo": {
+      "n": 1393,
+      "base": 1175,
+      "bonus": 1352
+    },
+    "priorizarPodio_natacion": {
+      "n": 1438,
+      "base": 824,
+      "bonus": 1205
+    }
+  }
+}

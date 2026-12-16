@@ -4,8 +4,8 @@
 */
 
 const RTG_ANALYTICS_ID = "G-8CJYNBJT00";
-const RTG_ANALYTICS_VERSION = "beta_analytics_1";
-const RTG_ANALYTICS_CONSENT_KEY = "roadToGoldAnalyticsConsent";
+const RTG_ANALYTICS_VERSION = "c2.0.1_dev";
+const RTG_ANALYTICS_CONSENT_KEY = "rtg_c201_analyticsConsent";
 
 let rtgAnalyticsEnabled = false;
 let rtgAnalyticsLoaded = false;
@@ -167,4 +167,8 @@ window.addEventListener("pagehide", () => {
   if (rtgAnalyticsRunActive) registrarAbandonoAnalitica("pagehide");
 });
 
-document.addEventListener("DOMContentLoaded", inicializarAnaliticaRoadToGold);
+// C2.0.1 local: no se inicializa GA ni se escribe consentimiento de producción.
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelector("#avisoAnalitica")?.classList.add("oculto");
+  document.querySelector("#botonPreferenciasAnalitica")?.classList.add("oculto");
+});

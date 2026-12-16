@@ -1,0 +1,71 @@
+/* Node sin dependencias: flujo de desbloqueo, plantilla, guardado y draft real.
+   La interfaz se ejercita con un DOM simulado; no comprueba el aspecto visual. */
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert/strict');
+const raiz = path.resolve(__dirname, '..');
+const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+function entorno(semilla = 214) {
+  const storage = new Map(), fallos = {write: null};
+  class Elemento {
+    constructor(id = '', clases = '') { this.id = id; this.clases = new Set(clases.split(/\s+/).filter(Boolean)); this.children = []; this.style = {}; this.dataset = {}; this.atributos = {}; this.eventos = {}; this.textContent = ''; this.disabled = false; }
+    get className() { return [...this.clases].join(' '); }
+    set className(v) { this.clases = new Set(v.split(/\s+/).filter(Boolean)); }
+    get classList() { const c = this.clases; return {add:(...x)=>x.forEach(v=>c.add(v)),remove:(...x)=>x.forEach(v=>c.delete(v)),contains:x=>c.has(x),toggle:(x,v)=>{const a = v===undefined ? !c.has(x):v; a?c.add(x):c.delete(x);return a;}}; }
+    addEventListener(tipo, f) {(this.eventos[tipo] ??= []).push(f);}
+    click() { if (!this.disabled) for (const f of this.eventos.click || []) f({target:this,preventDefault(){},stopPropagation(){}}); }
+    append(...hijos) { this.children.push(...hijos); }
+    appendChild(hijo) {this.append(hijo);return hijo;}
+    replaceChildren(...hijos) {this.children=hijos;}
+    setAttribute(k,v) {this.atributos[k]=v;}
+    removeAttribute(k) {delete this.atributos[k];}
+    querySelector() {return new Elemento();}
+    querySelectorAll() {return [];}
+    focus() {} select() {} scrollIntoView() {} remove() {}
+  }
+  const ids = new Map();
+  for(const [,tag] of html.matchAll(/<([a-z][^<>]*?)>/gi)) {
+    const id=tag.match(/\bid="([^"]+)"/)?.[1];
+    if(id) { assert(!ids.has(id),'ID duplicado: '+id); ids.set(id,new Elemento(id,tag.match(/\bclass="([^"]+)"/)?.[1]||'')); }
+  }
+  const document = {querySelector(s){return /^#[\w-]+$/.test(s)?(ids.get(s.slice(1))||null):new Elemento();},querySelectorAll(s){return s==='.pantalla'?[...ids.values()].filter(e=>e.classList.contains('pantalla')):[];},getElementById:id=>ids.get(id)||null,createElement:()=>new Elemento(),addEventListener(){},body:new Elemento(),head:new Elemento()};
+  const ctx=vm.createContext({console:{...console,error(){},warn(){}},structuredClone,document,window:{addEventListener(){},alert(){},confirm(){return true;}},navigator:{},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>{if(fallos.write===k)throw Error('QuotaExceededError');storage.set(k,v)},removeItem:k=>storage.delete(k)},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){},requestAnimationFrame(){},assert});
+  const ejecutar=s=>vm.runInContext(s,ctx);
+  ejecutar(`let semillaPrueba=${semilla}>>>0;Math.random=()=>{semillaPrueba=(Math.imul(1664525,semillaPrueba)+1013904223)>>>0;return semillaPrueba/4294967296};`);
+  // Carga del mismo conjunto de scripts, incluido principal.js para probar eventos reales.
+  for(const [,f] of html.matchAll(/<script\s+src="([^"]+)"/g)) {
+    if(!f.startsWith('datos/')&&!f.startsWith('js/'))continue;
+    vm.runInContext(fs.readFileSync(path.join(raiz,f),'utf8'),ctx,{filename:f});
+  }
+  return {ejecutar,storage,fallos,ids};
+}
+const e=entorno(),run=e.ejecutar,ui=id=>e.ids.get(id),visible=id=>!ui(id).classList.contains('oculto');
+run("estadoCarrera=crearEstadoInicialCarrera(); elegirPackInicialC201('ESP'); guardarCarrera(estadoCarrera)");
+const antes=JSON.stringify([...e.storage]);
+ui('botonBatallaRapida').click();assert(visible('pantallaBatalla'));assert(!visible('hubNavegacionC217'));
+ui('batallaNombre1').value='Padre';ui('batallaNombre2').value='Hijo';
+ui('batallaConfig').eventos.submit[0]({preventDefault(){}});
+assert(!visible('batallaConfig'));
+function botones(n){return [...(n.eventos.click?.length?[n]:[]),...n.children.flatMap(botones)];}
+const contenido=ui('batallaContenido');
+for(let i=0;i<14;i++){const b=botones(contenido).find(b=>b.classList.contains('batalla-pais'));assert(b);b.click();}
+for(let i=0;i<14;i++){const b=botones(contenido).find(b=>b.classList.contains('batalla-pais'));assert(b);b.click();const d=botones(contenido).find(b=>!b.classList.contains('batalla-pais')&&!b.disabled);assert(d);d.click();}
+assert.equal(botones(contenido)[0].textContent,'Disputar JJOO');botones(contenido)[0].click();
+for(let i=0;i<7;i++){const b=botones(contenido).find(b=>b.textContent.startsWith('Revelar '));assert(b);b.click();}
+assert(botones(contenido).some(b=>b.textContent==='Nueva batalla'));assert.equal(JSON.stringify([...e.storage]),antes);ui('batallaSalir').click();assert(visible('pantallaInicio'));
+run(`{
+ const B=window.RTGBatalla;
+ for(let t=0;t<500;t++){
+  const s=B.crear('A','B'),n=s.deportes.length;
+  assert.equal(n,7);assert.equal(new Set(s.deportes).size,n);
+  assert.equal(B.turno(s),s.primero);assert(!B.elegirPais(s,'INVALIDO'));
+  for(let i=0;i<2*n;i++){const p=s.paises[i];const esperado=[s.primero,1-s.primero,1-s.primero,s.primero][i%4];assert.equal(B.turno(s),esperado);assert(B.elegirPais(s,p.codigo));assert(!B.elegirPais(s,p.codigo));}
+  assert.equal(s.fase,'asignar');assert.equal(new Set(s.jugadores.flatMap(j=>j.paises)).size,2*n);
+  for(let i=0;i<2*n;i++){const j=s.jugadores[B.jugadorAsignacion(s)];const p=j.paises[i%n],d=s.deportes[i%n];assert(B.asignar(s,p.codigo,d.codigo));assert(!B.asignar(s,p.codigo,d.codigo));}
+  assert.equal(s.fase,'listo');assert(B.simular(s));assert(!B.simular(s));assert.equal(new Set(s.orden).size,n);
+  for(let i=0;i<n;i++)assert(B.revelar(s));assert.equal(s.fase,'final');assert(!B.revelar(s));
+  for(const j of s.jugadores)for(const k of ['oros','platas','bronces'])assert.equal(j.total[k],j.asignaciones.reduce((acc,a)=>acc+a.medallas[k],0));
+ }
+ assert.equal(B.comparar({oros:1,platas:0,bronces:0},{oros:0,platas:99,bronces:99}),1);
+ assert.equal(B.comparar({oros:1,platas:1,bronces:1},{oros:1,platas:1,bronces:1}),0);
+}`);
+assert.equal(JSON.stringify([...e.storage]),antes);
+console.log('OK: 500 batallas, draft serpiente, 14 países únicos, asignaciones, medalleros, empate, flujo completo de botones y guardado intacto (DOM simulado).');

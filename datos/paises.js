@@ -33,7 +33,9 @@ const PAISES = [
       "hockey": 6,
       "esgrima": 5,
       "saltos": 3
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 2,
@@ -65,7 +67,9 @@ const PAISES = [
       "hockey": 3,
       "esgrima": 8,
       "saltos": 7
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 3,
@@ -97,7 +101,9 @@ const PAISES = [
       "hockey": 2,
       "esgrima": 9,
       "saltos": 6
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 4,
@@ -122,14 +128,16 @@ const PAISES = [
       "voleibol": 8,
       "tenis": 7,
       "escalada": 7,
-      "tenismesa": 4,
-      "badminton": 1,
+      "tenismesa": 5,
+      "badminton": 4,
       "rugby": 8,
       "tiroarco": 7,
       "hockey": 3,
       "esgrima": 9,
       "saltos": 3
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 5,
@@ -147,8 +155,8 @@ const PAISES = [
       "ciclismo": 6,
       "judo": 7,
       "tiro": 10,
-      "futbol": 0,
-      "baloncesto": 2,
+      "futbol": 2,
+      "baloncesto": 4,
       "waterpolo": 2,
       "balonmano": 0,
       "voleibol": 7,
@@ -161,7 +169,9 @@ const PAISES = [
       "hockey": 5,
       "esgrima": 6,
       "saltos": 10
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 6,
@@ -179,7 +189,7 @@ const PAISES = [
       "ciclismo": 1,
       "judo": 0,
       "tiro": 0,
-      "futbol": 1,
+      "futbol": 2,
       "baloncesto": 0,
       "waterpolo": 0,
       "balonmano": 0,
@@ -193,7 +203,9 @@ const PAISES = [
       "hockey": 1,
       "esgrima": 0,
       "saltos": 0
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 7,
@@ -225,7 +237,9 @@ const PAISES = [
       "hockey": 1,
       "esgrima": 1,
       "saltos": 0
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 8,
@@ -257,7 +271,9 @@ const PAISES = [
       "hockey": 1,
       "esgrima": 3,
       "saltos": 3
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 9,
@@ -282,14 +298,16 @@ const PAISES = [
       "voleibol": 4,
       "tenis": 6,
       "escalada": 4,
-      "tenismesa": 4,
+      "tenismesa": 5,
       "badminton": 2,
       "rugby": 1,
       "tiroarco": 6,
       "hockey": 9,
       "esgrima": 5,
       "saltos": 5
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 10,
@@ -298,7 +316,7 @@ const PAISES = [
     "continente": "Asia",
     "activo": true,
     "notas": {
-      "atletismo": 2,
+      "atletismo": 3,
       "natacion": 6,
       "gimnasia": 8,
       "remo": 2,
@@ -321,7 +339,9 @@ const PAISES = [
       "hockey": 3,
       "esgrima": 8,
       "saltos": 5
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 11,
@@ -353,7 +373,9 @@ const PAISES = [
       "hockey": 7,
       "esgrima": 3,
       "saltos": 8
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 12,
@@ -378,14 +400,16 @@ const PAISES = [
       "voleibol": 5,
       "tenis": 1,
       "escalada": 6,
-      "tenismesa": 6,
+      "tenismesa": 7,
       "badminton": 8,
       "rugby": 1,
       "tiroarco": 10,
       "hockey": 4,
       "esgrima": 7,
       "saltos": 2
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 13,
@@ -417,7 +441,9 @@ const PAISES = [
       "hockey": 0,
       "esgrima": 0,
       "saltos": 0
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 14,
@@ -449,7 +475,9 @@ const PAISES = [
       "hockey": 8,
       "esgrima": 1,
       "saltos": 7
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 15,
@@ -481,7 +509,9 @@ const PAISES = [
       "hockey": 7,
       "esgrima": 2,
       "saltos": 1
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 16,
@@ -513,7 +543,9 @@ const PAISES = [
       "hockey": 0,
       "esgrima": 8,
       "saltos": 1
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 17,
@@ -545,7 +577,9 @@ const PAISES = [
       "hockey": 10,
       "esgrima": 3,
       "saltos": 3
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 18,
@@ -577,7 +611,9 @@ const PAISES = [
       "hockey": 0,
       "esgrima": 1,
       "saltos": 0
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": true
   },
   {
     "id": 19,
@@ -609,7 +645,9 @@ const PAISES = [
       "hockey": 1,
       "esgrima": 2,
       "saltos": 8
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 20,
@@ -641,7 +679,9 @@ const PAISES = [
       "hockey": 1,
       "esgrima": 4,
       "saltos": 2
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 21,
@@ -673,7 +713,9 @@ const PAISES = [
       "hockey": 8,
       "esgrima": 2,
       "saltos": 1
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 22,
@@ -705,7 +747,9 @@ const PAISES = [
       "hockey": 1,
       "esgrima": 2,
       "saltos": 1
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 23,
@@ -737,7 +781,9 @@ const PAISES = [
       "hockey": 2,
       "esgrima": 3,
       "saltos": 2
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 24,
@@ -746,8 +792,8 @@ const PAISES = [
     "continente": "Oceanía",
     "activo": true,
     "notas": {
-      "atletismo": 1,
-      "natacion": 0,
+      "atletismo": 0,
+      "natacion": 1,
       "gimnasia": 0,
       "remo": 0,
       "boxeo": 0,
@@ -769,7 +815,9 @@ const PAISES = [
       "hockey": 0,
       "esgrima": 0,
       "saltos": 0
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 25,
@@ -801,7 +849,9 @@ const PAISES = [
       "hockey": 5,
       "esgrima": 1,
       "saltos": 3
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 26,
@@ -833,7 +883,9 @@ const PAISES = [
       "hockey": 0,
       "esgrima": 2,
       "saltos": 1
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 27,
@@ -852,7 +904,7 @@ const PAISES = [
       "judo": 7,
       "tiro": 2,
       "futbol": 6,
-      "baloncesto": 6,
+      "baloncesto": 7,
       "waterpolo": 4,
       "balonmano": 0,
       "voleibol": 4,
@@ -865,7 +917,9 @@ const PAISES = [
       "hockey": 2,
       "esgrima": 5,
       "saltos": 6
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 28,
@@ -897,7 +951,9 @@ const PAISES = [
       "hockey": 0,
       "esgrima": 6,
       "saltos": 2
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 29,
@@ -929,7 +985,9 @@ const PAISES = [
       "hockey": 3,
       "esgrima": 1,
       "saltos": 2
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
   },
   {
     "id": 30,
@@ -961,6 +1019,280 @@ const PAISES = [
       "hockey": 1,
       "esgrima": 5,
       "saltos": 1
-    }
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
+  },
+  {
+    "id": 31,
+    "codigo": "BIH",
+    "nombre": "Bosnia y Herzegovina",
+    "continente": "Europa",
+    "activo": true,
+    "notas": {
+      "atletismo": 1,
+      "natacion": 2,
+      "gimnasia": 1,
+      "remo": 0,
+      "boxeo": 2,
+      "piraguismo": 1,
+      "ciclismo": 1,
+      "judo": 4,
+      "tiro": 2,
+      "futbol": 3,
+      "baloncesto": 2,
+      "waterpolo": 0,
+      "balonmano": 2,
+      "voleibol": 2,
+      "tenis": 2,
+      "escalada": 0,
+      "tenismesa": 1,
+      "badminton": 0,
+      "rugby": 0,
+      "tiroarco": 1,
+      "hockey": 0,
+      "esgrima": 0,
+      "saltos": 0
+    },
+    "sin_medalla_olimpica": true,
+    "sin_oro_olimpico": true
+  },
+  {
+    "id": 32,
+    "codigo": "EGY",
+    "nombre": "Egipto",
+    "continente": "África",
+    "activo": true,
+    "notas": {
+      "atletismo": 1,
+      "natacion": 1,
+      "gimnasia": 1,
+      "remo": 1,
+      "boxeo": 2,
+      "piraguismo": 1,
+      "ciclismo": 1,
+      "judo": 2,
+      "tiro": 3,
+      "futbol": 4,
+      "baloncesto": 1,
+      "waterpolo": 0,
+      "balonmano": 6,
+      "voleibol": 2,
+      "tenis": 1,
+      "escalada": 0,
+      "tenismesa": 3,
+      "badminton": 1,
+      "rugby": 0,
+      "tiroarco": 1,
+      "hockey": 1,
+      "esgrima": 5,
+      "saltos": 2
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
+  },
+  {
+    "id": 33,
+    "codigo": "COL",
+    "nombre": "Colombia",
+    "continente": "América",
+    "activo": true,
+    "notas": {
+      "atletismo": 3,
+      "natacion": 1,
+      "gimnasia": 2,
+      "remo": 0,
+      "boxeo": 4,
+      "piraguismo": 1,
+      "ciclismo": 6,
+      "judo": 3,
+      "tiro": 1,
+      "futbol": 5,
+      "baloncesto": 1,
+      "waterpolo": 0,
+      "balonmano": 0,
+      "voleibol": 0,
+      "tenis": 2,
+      "escalada": 0,
+      "tenismesa": 1,
+      "badminton": 0,
+      "rugby": 1,
+      "tiroarco": 4,
+      "hockey": 0,
+      "esgrima": 1,
+      "saltos": 3
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
+  },
+  {
+    "id": 34,
+    "codigo": "CHI",
+    "nombre": "Chile",
+    "continente": "América",
+    "activo": true,
+    "notas": {
+      "atletismo": 1,
+      "natacion": 1,
+      "gimnasia": 1,
+      "remo": 3,
+      "boxeo": 1,
+      "piraguismo": 1,
+      "ciclismo": 2,
+      "judo": 2,
+      "tiro": 2,
+      "futbol": 3,
+      "baloncesto": 1,
+      "waterpolo": 0,
+      "balonmano": 2,
+      "voleibol": 1,
+      "tenis": 6,
+      "escalada": 0,
+      "tenismesa": 1,
+      "badminton": 0,
+      "rugby": 3,
+      "tiroarco": 1,
+      "hockey": 2,
+      "esgrima": 1,
+      "saltos": 0
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": false
+  },
+  {
+    "id": 35,
+    "codigo": "ANG",
+    "nombre": "Angola",
+    "continente": "África",
+    "activo": true,
+    "notas": {
+      "atletismo": 0,
+      "natacion": 1,
+      "gimnasia": 1,
+      "remo": 1,
+      "boxeo": 1,
+      "piraguismo": 1,
+      "ciclismo": 0,
+      "judo": 1,
+      "tiro": 0,
+      "futbol": 1,
+      "baloncesto": 2,
+      "waterpolo": 0,
+      "balonmano": 4,
+      "voleibol": 1,
+      "tenis": 0,
+      "escalada": 0,
+      "tenismesa": 0,
+      "badminton": 0,
+      "rugby": 0,
+      "tiroarco": 0,
+      "hockey": 0,
+      "esgrima": 1,
+      "saltos": 0
+    },
+    "sin_medalla_olimpica": true,
+    "sin_oro_olimpico": true
+  },
+  {
+    "id": 36,
+    "codigo": "ISL",
+    "nombre": "Islandia",
+    "continente": "Europa",
+    "activo": true,
+    "notas": {
+      "atletismo": 0,
+      "natacion": 1,
+      "gimnasia": 0,
+      "remo": 0,
+      "boxeo": 0,
+      "piraguismo": 0,
+      "ciclismo": 0,
+      "judo": 1,
+      "tiro": 1,
+      "futbol": 3,
+      "baloncesto": 1,
+      "waterpolo": 0,
+      "balonmano": 5,
+      "voleibol": 0,
+      "tenis": 0,
+      "escalada": 0,
+      "tenismesa": 0,
+      "badminton": 1,
+      "rugby": 0,
+      "tiroarco": 0,
+      "hockey": 0,
+      "esgrima": 0,
+      "saltos": 0
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": true
+  },
+  {
+    "id": 37,
+    "codigo": "GHA",
+    "nombre": "Ghana",
+    "continente": "África",
+    "activo": true,
+    "notas": {
+      "atletismo": 2,
+      "natacion": 0,
+      "gimnasia": 0,
+      "remo": 0,
+      "boxeo": 4,
+      "piraguismo": 0,
+      "ciclismo": 0,
+      "judo": 1,
+      "tiro": 0,
+      "futbol": 3,
+      "baloncesto": 0,
+      "waterpolo": 0,
+      "balonmano": 0,
+      "voleibol": 0,
+      "tenis": 0,
+      "escalada": 0,
+      "tenismesa": 1,
+      "badminton": 0,
+      "rugby": 0,
+      "tiroarco": 0,
+      "hockey": 1,
+      "esgrima": 0,
+      "saltos": 0
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": true
+  },
+  {
+    "id": 38,
+    "codigo": "CYP",
+    "nombre": "Chipre",
+    "continente": "Europa",
+    "activo": true,
+    "notas": {
+      "atletismo": 2,
+      "natacion": 0,
+      "gimnasia": 4,
+      "remo": 0,
+      "boxeo": 0,
+      "piraguismo": 0,
+      "ciclismo": 1,
+      "judo": 3,
+      "tiro": 3,
+      "futbol": 0,
+      "baloncesto": 1,
+      "waterpolo": 0,
+      "balonmano": 0,
+      "voleibol": 0,
+      "tenis": 1,
+      "escalada": 0,
+      "tenismesa": 0,
+      "badminton": 1,
+      "rugby": 1,
+      "tiroarco": 0,
+      "hockey": 0,
+      "esgrima": 1,
+      "saltos": 0
+    },
+    "sin_medalla_olimpica": false,
+    "sin_oro_olimpico": true
   }
 ];

@@ -26,13 +26,13 @@ EXCEL_PATH = BASE_DIR / "datos" / "paises.xlsx"
 OUTPUT_PATH = BASE_DIR / "datos" / "paises.js"
 SHEET_NAME: str | None = None  # None = primera hoja del Excel
 
-COLUMNAS_OBLIGATORIAS = {"id", "codigo", "nombre", "continente", "activo"}
+COLUMNAS_OBLIGATORIAS = {"id", "codigo", "nombre", "continente", "activo", "sin_medalla_olimpica", "sin_oro_olimpico"}
 PREFIJO_NOTA = "nota"
 NOTA_MINIMA = 0
 NOTA_MAXIMA = 10
 
 
-def convertir_booleano(valor: Any, fila: int) -> bool:
+def convertir_booleano(valor: Any, fila: int, columna: str = "activo") -> bool:
     """Convierte TRUE/FALSE, true/false, 1/0, sí/no en booleano real."""
     if isinstance(valor, bool):
         return valor
@@ -48,7 +48,7 @@ def convertir_booleano(valor: Any, fila: int) -> bool:
             return False
 
     raise ValueError(
-        f"Fila {fila}: el valor de 'activo' debe ser TRUE/FALSE "
+        f"Fila {fila}: el valor de '{columna}' debe ser TRUE/FALSE "
         f"(también se aceptan true/false, sí/no o 1/0). Valor recibido: {valor!r}"
     )
 
@@ -173,6 +173,11 @@ def leer_paises() -> list[dict[str, Any]]:
             valores[indice["activo"]], numero_fila
         )
 
+        sin_medalla = convertir_booleano(valores[indice["sin_medalla_olimpica"]], numero_fila, "sin_medalla_olimpica")
+        sin_oro = convertir_booleano(valores[indice["sin_oro_olimpico"]], numero_fila, "sin_oro_olimpico")
+        if sin_medalla and not sin_oro:
+            raise ValueError(f"Fila {numero_fila}: un país sin medallas no puede tener oro olímpico.")
+
         if identificador in ids_usados:
             raise ValueError(f"Fila {numero_fila}: id repetido: {identificador}")
         if codigo in codigos_usados:
@@ -205,6 +210,8 @@ def leer_paises() -> list[dict[str, Any]]:
                 "continente": continente,
                 "activo": activo,
                 "notas": notas,
+                "sin_medalla_olimpica": sin_medalla,
+                "sin_oro_olimpico": sin_oro,
             }
         )
 

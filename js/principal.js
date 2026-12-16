@@ -23,14 +23,51 @@ function iniciarPartidaCarrera() {
     estadoCarrera = cargarCarrera();
   }
 
-  modoJuegoActual =
-    MODO_CARRERA;
+  if (!estadoCarrera) { mostrarPantalla(pantallaInicio); return; }
+  if (!estadoCarrera.potenciaInicial || RTGInicioCarrera.pendiente(estadoCarrera)) { abrirPackInicialC201(); return; }
+  if (RTGCelebracionesCarrera.mostrar()) return;
+  if (RTGSanLuis.mostrarFinalPendiente()) return;
+  if (RTGPorFinGlobales.mostrarFinalPendiente()) return;
+  if (RTGLegadoAnfitrion.mostrarFinalPendiente()) return;
+  if (desbloqueoPlantillaPendienteC214()) { abrirDesbloqueoPlantillaC214(); return; }
+  if (!validarPlantillaCarrera(obtenerPlantillaCarrera())) { abrirPlantillaC201(); return; }
 
-  iniciarPartida();
+  if (estadoCarrera.recompensasPendientes.length) { mostrarSiguienteRecompensaPendiente(); return; }
+
+  // Asegura que la edición tenga una sede asignada antes de comenzar.
+  if (typeof obtenerSedeSiguienteCarrera === "function") {
+    try {
+      if (!resolverSedeParaJugarCarrera()) {
+        actualizarHubCarrera(); mostrarPantalla(pantallaCarrera);
+        return;
+      }
+    } catch (error) {
+      console.error(error); actualizarHubCarrera(); mostrarPantalla(pantallaCarrera); return;
+    }
+  }
+
+  if(RTGPorFinGlobales.proxima()){RTGPorFinGlobales.preparar();actualizarHubCarrera();}
+  if(RTGPorFinGlobales.mostrarIntro(iniciarPartidaCarrera)) return;
+  if(RTGAnfitrion.previa(iniciarPartidaCarrera)) return;
+  if(RTGEntrenamiento.antesDeJugar(iniciarPartidaCarrera)) return;
+  if(!RTGLegadoAnfitrion.enCurso()) RTGRetrocesoCarrera.preparar();
+
+  modoJuegoActual = MODO_CARRERA;
+
+  if (RTGSanLuis.activa()) {
+    const e = RTGSanLuis.preparar();
+    if (!e.previaAceptada) { RTGPeriodico.abrir(); return; }
+    if (RTGSanLuis.reanudar()) return;
+  }
+  if(RTGLegadoAnfitrion.reanudar())return;
+  const comenzar=()=>{try{iniciarPartida();}catch(error){avisarErrorGuardado(error);actualizarHubCarrera();mostrarPantalla(pantallaCarrera);}};
+  if(RTGLegadoAnfitrion.avisoSustitucion(comenzar))return;
+  comenzar();
 }
 
 function gestionarBotonNuevaPartida() {
   if (modoJuegoActual === MODO_CARRERA) {
+    if (RTGSanLuis.mostrarFinalPendiente()) return;
     iniciarModoCarrera();
     return;
   }
@@ -67,17 +104,36 @@ function actualizarIndicadoresModo() {
     !esCarrera
   );
 
+  if (esCarrera && typeof obtenerSedeSiguienteCarrera === "function") {
+    const sede = obtenerSedeSiguienteCarrera();
+    const textoIndicador = sede
+      ? `MODO CARRERA · ${sede.ciudad.toUpperCase()} ${sede.anio}`
+      : "MODO CARRERA";
+
+    [
+      indicadorModoDeportes,
+      indicadorModoDraft,
+      indicadorModoCeremonia,
+      indicadorModoResultados
+    ].forEach((indicador) => {
+      if (indicador) indicador.textContent = textoIndicador;
+    });
+  }
+
   if (typeof renderizarContextoDesafioEnPartida === "function") {
     renderizarContextoDesafioEnPartida();
   }
 }
 
 function iniciarPartida() {
+  detenerSorteoSanLuis1904();
   actualizarIndicadoresModo();
   limpiarCelebracionRecords();
   
   if (modoJuegoActual === MODO_CARRERA) {
-    deportesPartida = seleccionarDeportesCarrera();
+    const plan=RTGLegadoAnfitrion.plan();
+    deportesPartida=plan?plan.programa.map(k=>DEPORTES.find(d=>d.codigo===k)):seleccionarDeportesCarrera();
+    RTGLegadoAnfitrion.prepararEdicion(deportesPartida);
   } else if (modoJuegoActual === MODO_DESAFIO_DIARIO) {
     deportesPartida = obtenerDeportesConfiguradosDesafio();
   } else {
@@ -87,9 +143,7 @@ function iniciarPartida() {
   const paisesDisponibles =
     obtenerPaisesDisponiblesPartida();
 
-  paisesPendientes = mezclar(
-    paisesDisponibles
-  );
+  paisesPendientes = modoJuegoActual===MODO_CARRERA?RTGLegadoAnfitrion.orden():mezclar(paisesDisponibles);
 
   paisActual = null;
   asignaciones = [];
@@ -134,8 +188,9 @@ botonDraftAleatorio.disabled = false;
 
   botonComenzarDraft.disabled = true;
 
-  mostrarPantalla(pantallaDeportes);
-  mostrarPresentacionDeportes();
+  const presentar=()=>{mostrarPantalla(pantallaDeportes);mostrarPresentacionDeportes();};
+  if(modoJuegoActual===MODO_CARRERA&&RTGLegadoAnfitrion.mostrarIntro(presentar))return;
+  presentar();
 }
 
 
@@ -1062,6 +1117,12 @@ botonBorrarCarrera.addEventListener(
   borrarCarreraGuardada
 );
 
+document.querySelector("#accionPruebasC2127").addEventListener("change",actualizarPanelPruebasC2127);
+document.querySelector("#ejecutarPruebasC2127").addEventListener("click",ejecutarPanelPruebasC2127);
+document.querySelector("#botonSubirNivelCarrera").addEventListener("click", subirUnNivelCarreraDesdeHub);
+document.querySelector("#botonSimular25Carrera").addEventListener("click", simular25JuegosCarrera);
+document.querySelector("#botonIrSanLuis1904").addEventListener("click", irSanLuis1904Prueba);
+
 botonJugarCarrera.addEventListener(
   "click",
   iniciarPartidaCarrera
@@ -1202,11 +1263,16 @@ botonVolverInicioResultados.addEventListener(
 );
 botonComenzarDraft.addEventListener("click", comenzarDraft);
 botonComenzarJuegos.addEventListener("click", comenzarJuegos);
+botonEntrarCeremoniaCarrera?.addEventListener(
+  "click",
+  comenzarCeremoniaTrasPresentacionSede
+);
 botonReroll.addEventListener("click", usarReroll);
 
 botonVolverInicioDraft.addEventListener(
   "click",
   () => {
+    detenerSorteoSanLuis1904();
     registrarAbandonoAnalitica("back_to_menu");
     mostrarPantalla(pantallaInicio);
   }
@@ -1367,3 +1433,29 @@ document.addEventListener("keydown", (evento) => {
     cerrarNovedadesBeta();
   }
 });
+
+// C2.0.1: navegación y edición transaccional de plantilla.
+document.querySelector("#botonPlantillaC201").addEventListener("click", abrirPlantillaC201);
+document.querySelector("#guardarPlantillaC201").addEventListener("click", guardarPlantillaC201);
+document.querySelector("#vaciarPlantillaC215").addEventListener("click", vaciarPlantillaC215);
+document.querySelector("#cancelarPlantillaC201").addEventListener("click", cancelarPlantillaC214);
+document.querySelector("#elegirPlantillaParisC214").addEventListener("click", abrirPlantillaC201);
+document.querySelector("#salirDesbloqueoPlantillaC214").addEventListener("click", () => mostrarPantalla(pantallaInicio));
+RTGInicioCarrera.conectar();
+document.querySelector("#salirPackC201").addEventListener("click", () => mostrarPantalla(document.querySelector("#pantallaInicio")));
+
+document.querySelector('#continuarPreviaSanLuis1904').addEventListener('click',RTGSanLuis.aceptarPrevia);
+document.querySelector('#continuarPreviaGlobalesC2162').addEventListener('click',RTGPorFinGlobales.aceptarPrevia);
+
+document.querySelector('#botonPeriodico').addEventListener('click',RTGPeriodico.abrir);
+document.querySelector('#periodicoAnterior').addEventListener('click',()=>RTGPeriodico.mover(-1));
+document.querySelector('#periodicoSiguiente').addEventListener('click',()=>RTGPeriodico.mover(1));
+document.querySelector('#periodicoIrForm').addEventListener('submit',RTGPeriodico.ir);
+document.querySelector('#volverPeriodico').addEventListener('click',iniciarModoCarrera);
+
+// C2.1.1: conectar el editor de cabeceras del periodico.
+document.querySelector('#editarCabecerasPeriodico').addEventListener('click', RTGPeriodico.editarCabeceras);
+document.querySelector('#formCabecerasPeriodico').addEventListener('submit', RTGPeriodico.guardarCabeceras);
+document.querySelector('#cancelarCabecerasPeriodico').addEventListener('click', RTGPeriodico.cancelarCabeceras);
+
+document.getElementById("retrocederEdicionCarrera").addEventListener("click", RTGRetrocesoCarrera.retroceder);

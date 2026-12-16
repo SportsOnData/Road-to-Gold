@@ -22,13 +22,14 @@
         alt="Sports Data"
 >
 
-      <button id="botonNovedadesBeta" class="etiqueta-beta etiqueta-beta-boton" type="button" aria-haspopup="dialog" aria-controls="modalNovedadesBeta">BETA 0.2</button>
+      <button id="botonNovedadesBeta" class="etiqueta-beta etiqueta-beta-boton" type="button" aria-haspopup="dialog" aria-controls="modalNovedadesBeta">C2.0.2 · PROTOTIPO</button>
 
       <h1>Road to Gold</h1>
 
       <p class="subtitulo">
         Construye tu delegación olímpica tomando las mejores decisiones.
       </p>
+
 
       <div class="acciones-inicio">
         <button
@@ -38,6 +39,8 @@
         >
           Partida rápida
         </button>
+
+        <button id="botonBatallaRapida" class="boton boton-secundario" type="button">Batalla rápida · 2 jugadores</button>
 
         <button
           id="botonModoCarrera"
@@ -57,6 +60,15 @@
       </div>
 
       <div class="acciones-secundarias-inicio">
+        <button id="botonAjustes" class="boton boton-secundario boton-compacto" type="button" aria-haspopup="dialog">Ajustes</button>
+        <button
+          id="botonLaboratorio"
+          class="boton boton-secundario boton-compacto"
+          type="button"
+        >
+          Laboratorio
+        </button>
+
         <button
           id="botonComoJugar"
           class="boton boton-secundario boton-compacto"
@@ -65,7 +77,6 @@
           Cómo jugar
         </button>
 
-
         <button
           id="botonLimpiarRecords"
           class="boton boton-secundario boton-limpiar-records boton-compacto"
@@ -73,11 +84,98 @@
         >
           Limpiar récords
         </button>
+
+        <button
+          id="botonRevisarDesafiosPrueba"
+          class="boton boton-secundario boton-compacto boton-revisar-desafios-prueba"
+          type="button"
+        >
+          Revisar desafíos (prueba)
+        </button>
       </div>
 
     </section>
     
 
+
+    <section id="pantallaBatalla" class="pantalla pantalla-batalla oculto">
+      <header class="batalla-cabecera"><div><p class="marca">ROAD TO GOLD · MULTIJUGADOR LOCAL</p><h1>Batalla rápida</h1></div><button id="batallaSalir" type="button" class="boton boton-secundario">Menú principal</button></header>
+      <form id="batallaConfig" class="batalla-config">
+        <p>Dos jugadores, los mismos deportes y países exclusivos. Elegid vuestra delegación por turnos y competid por el mejor medallero.</p>
+        <label for="batallaNombre1">Jugador 1</label><input id="batallaNombre1" maxlength="30" placeholder="Jugador 1" autocomplete="off">
+        <label for="batallaNombre2">Jugador 2</label><input id="batallaNombre2" maxlength="30" placeholder="Jugador 2" autocomplete="off">
+        <label for="batallaModoDeportes">Deportes</label><select id="batallaModoDeportes"><option value="aleatorio">Aleatorios (reglas de Partida rápida)</option><option value="manual">Elegir deportes</option></select>
+        <div id="batallaDeportesManual" class="oculto"></div>
+        <p class="batalla-ayuda">Los resultados se simulan de forma independiente, como en Partida rápida.</p>
+        <p id="batallaError" role="alert"></p><button class="boton boton-principal" type="submit">Comenzar batalla</button>
+      </form>
+      <div id="batallaContenido" class="batalla-contenido"></div>
+    </section>
+
+    <!-- LABORATORIO -->
+    <section id="pantallaLaboratorio" class="pantalla pantalla-laboratorio oculto">
+      <header class="cabecera-laboratorio">
+        <div>
+          <p class="marca">ROAD TO GOLD · LABORATORIO</p>
+          <h1>Laboratorio</h1>
+          <p class="subtitulo-laboratorio">Explora cómo rinde cada país en los deportes de Road to Gold sin revelar las notas internas.</p>
+        </div>
+
+        <button id="botonVolverInicioLaboratorio" class="boton boton-secundario" type="button">Volver al menú</button>
+      </header>
+
+      <section class="panel-laboratorio panel-laboratorio-selectores">
+        <div class="campo-laboratorio">
+          <label for="selectorPaisLaboratorio">País</label>
+          <select id="selectorPaisLaboratorio"></select>
+        </div>
+        <div class="campo-laboratorio">
+          <label for="selectorDeporteLaboratorio">Deporte</label>
+          <select id="selectorDeporteLaboratorio"></select>
+        </div>
+      </section>
+
+      <section id="resultadoLaboratorio" class="panel-laboratorio resultado-laboratorio resultado-laboratorio-vacio" aria-live="polite">
+        <div class="resultado-laboratorio-bandera">
+          <img id="banderaResultadoLaboratorio" alt="">
+          <span id="fallbackBanderaResultadoLaboratorio"></span>
+        </div>
+        <div class="resultado-laboratorio-info">
+          <span class="etiqueta-tarjeta-laboratorio">Combinación seleccionada</span>
+          <h2 id="nombreCombinacionLaboratorio">País · Deporte</h2>
+          <div class="resultado-color-laboratorio">
+            <span id="puntoResultadoLaboratorio" class="punto-color"></span>
+            <strong id="textoResultadoLaboratorio">Selecciona una combinación</strong>
+          </div>
+          <p id="descripcionResultadoLaboratorio">El laboratorio mostrará únicamente el color asociado, nunca la nota interna.</p>
+        </div>
+      </section>
+
+      <section class="panel-laboratorio panel-laboratorio-perfil">
+        <div class="cabecera-perfil-laboratorio">
+          <div>
+            <p class="marca-seccion-laboratorio">PERFIL DEPORTIVO</p>
+            <h2 id="tituloPerfilLaboratorio">País</h2>
+          </div>
+          <div class="campo-laboratorio">
+            <label for="selectorPerfilLaboratorio">Ver resumen</label>
+            <select id="selectorPerfilLaboratorio">
+              <option value="pais">Por país</option>
+              <option value="deporte">Por deporte</option>
+            </select>
+            <p id="ayudaPerfilLaboratorio" class="ayuda-perfil-laboratorio">Pulsa un deporte para consultarlo arriba.</p>
+          </div>
+        </div>
+        <div id="resumenPerfilLaboratorio" class="resumen-colores-laboratorio"></div>
+        <div id="gruposPerfilLaboratorio" class="grupos-perfil-laboratorio"></div>
+      </section>
+      <section class="panel-laboratorio" aria-labelledby="tituloSorteoSedesLaboratorio">
+        <h2 id="tituloSorteoSedesLaboratorio">Sedes olímpicas futuras</h2>
+        <p>Simula 50 sedes consecutivas desde 2036 sin modificar tu Carrera.</p>
+        <button id="botonSortearSedesLaboratorio" class="boton boton-principal" type="button" aria-controls="resultadoSedesLaboratorio">Sortear 50 sedes</button>
+        <div id="resultadoSedesLaboratorio" aria-live="polite"></div>
+      </section>
+    </section>
 
     <!-- DESAFÍO DIARIO -->
     <section
@@ -96,9 +194,15 @@
           class="boton boton-secundario"
           type="button"
         >
-          Volver al inicio
+          Volver al menú
         </button>
       </header>
+
+      <div id="controlesRevisionDesafios" class="controles-revision-desafios oculto" aria-label="Controles de revisión de desafíos">
+        <button id="botonDesafioAnteriorPrueba" class="boton boton-secundario boton-compacto" type="button">← Anterior</button>
+        <strong id="contadorRevisionDesafios">1 de 7</strong>
+        <button id="botonDesafioSiguientePrueba" class="boton boton-secundario boton-compacto" type="button">Siguiente →</button>
+      </div>
 
       <section class="resumen-desafio-diario">
         <article class="tarjeta-desafio-diario tarjeta-desafio-destacada">
@@ -167,7 +271,43 @@
     </section>
 
 
-    <!-- HUB PROVISIONAL DEL MODO CARRERA -->
+<aside id="hubNavegacionC217" class="hub-navegacion oculto"><div class="hub-marca"><span>ROAD TO GOLD</span><small>MODO CARRERA</small></div><button id="hubMenuMovilC217" class="boton boton-secundario hub-menu-movil" type="button" aria-expanded="false" aria-controls="hubEnlacesC217">☰ Secciones de Carrera</button><nav id="hubEnlacesC217" class="menu-carrera" aria-label="Secciones de Carrera"><button id="hubInicioC217" class="tarjeta-menu-carrera" type="button"><svg class="hub-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></svg><div class="hub-nav-texto"><strong>Inicio</strong><span>Tu delegación</span></div></button><button id="botonPlantillaC201" class="tarjeta-menu-carrera oculto" type="button"><svg class="hub-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-3a4 4 0 0 1 4-4h3a4 4 0 0 1 4 4v3M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 5a3 3 0 0 1 0 6m2 3a4 4 0 0 1 2 4v2"/></svg><div class="hub-nav-texto"><strong>Plantilla activa</strong><span id="estadoPlantillaC201">10 / 10 activos</span></div></button><button id="botonAbrirPaisesCarrera" class="tarjeta-menu-carrera" type="button">
+          <svg class="hub-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22V3m0 1c5-4 9 4 15 0v12c-6 4-10-4-15 0"/></svg><div class="hub-nav-texto"><strong>Colección de países</strong>
+          <span id="cantidadPaisesMenuCarrera">
+            0 desbloqueados
+          </span>
+        </div></button><button id="botonAbrirDeportesCarrera" class="tarjeta-menu-carrera" type="button">
+          <svg class="hub-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M8 7v10M4 9v6m12-8v10m4-8v6"/></svg><div class="hub-nav-texto"><strong>Deportes</strong>
+          <span id="cantidadDeportesMenuCarrera">
+            0 desbloqueados
+          </span>
+        </div></button><button id="botonPeriodico" class="tarjeta-menu-carrera" type="button"><svg class="hub-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8m-8 4h8m-8 4h5"/></svg><div class="hub-nav-texto"><strong>Periódico</strong><span id="estadoPeriodico">Crónicas olímpicas</span></div></button><button
+          id="botonAbrirEstadisticas"
+          class="tarjeta-menu-carrera"
+          type="button"
+        >
+          <svg class="hub-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4m0 16h16M8 16v-5m5 5V7m5 9V4"/></svg><div class="hub-nav-texto"><strong>Estadísticas</strong>
+          <span id="estadoMenuEstadisticas">
+            Resumen de tu Carrera
+          </span>
+        </div></button><button
+          id="botonAbrirLogros"
+          class="tarjeta-menu-carrera"
+          type="button"
+          disabled
+        >
+          <svg class="hub-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v6a4 4 0 0 1-8 0zM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v5m-4 3h8"/></svg><div class="hub-nav-texto"><strong>Logros</strong>
+          <span id="estadoMenuLogros">
+            Se desbloquean en el nivel 2
+          </span>
+        </div></button><button id="botonDesarrolloC2152" class="tarjeta-menu-carrera" type="button"><svg class="hub-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18M5 15l5-5 4 3 6-8M15 5h5v5"/></svg><div class="hub-nav-texto"><strong>Desarrollo</strong><span>Historia deportiva</span></div></button><button id="botonEntrenamientoC2154" class="tarjeta-menu-carrera oculto" type="button"><svg class="hub-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16M18 4v16M3 9v6M21 9v6M6 12h12"/></svg><div class="hub-nav-texto"><strong>Entrenamiento</strong><span>Programas deportivos</span></div></button><button id="hubRecordsC217" class="tarjeta-menu-carrera" type="button"><svg class="hub-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l3 5-7 8-7-8zM8 3l4 13 4-13M9 14l-2 7 5-3 5 3-2-7"/></svg><div class="hub-nav-texto"><strong>Récords</strong><span>Marcas históricas</span></div></button><button
+          id="botonVolverInicioCarrera"
+          class="boton boton-secundario"
+          type="button"
+        >
+          Volver al menú
+        </button></nav></aside>
+    <!-- HUB DE CARRERA -->
     <section
       id="pantallaCarrera"
       class="pantalla pantalla-carrera oculto"
@@ -181,16 +321,62 @@
           </p>
         </div>
 
-        <button
-          id="botonVolverInicioCarrera"
-          class="boton boton-secundario"
-          type="button"
-        >
-          Volver al inicio
-        </button>
+        
       </header>
 
-      <section class="resumen-carrera">
+      <details class="hub-experiencia-c2123" id="hubExperienciaC2123">
+        <summary>
+          <span class="hub-exp-cabecera"><strong>Nivel <span id="nivelCarrera">1</span></strong><span id="experienciaCarrera">0 / 500 EXP</span></span>
+          <progress id="progresoExperienciaCarrera" value="0" max="500" aria-label="Experiencia hacia el siguiente nivel"></progress>
+          <span class="hub-exp-pie"><span id="expRestanteC2123">500 EXP para el siguiente nivel</span><span class="hub-exp-flecha" aria-hidden="true">⌄</span></span>
+        </summary>
+        <div class="hub-exp-recompensa" id="siguienteRecompensaC2123"></div>
+      </details>
+      <article id="objetivoNivel7Hub" class="hub-objetivo-c2127 oculto">
+        <p class="marca">OBJETIVO DE CARRERA</p><strong>Una delegación polivalente</strong>
+        <p>Consigue 6 países diferentes con medalla en una misma edición, en un máximo de 3 ediciones.</p>
+        <progress id="objetivoNivel7Barra" max="6" value="0" aria-label="Mejor número de países medallistas"></progress>
+        <strong id="objetivoNivel7Estado"></strong><small id="objetivoNivel7Intentos"></small>
+      </article>
+      <article id="objetivoLegadoAnfitrionC2138" class="hub-objetivo-c2127 oculto">
+        <p class="marca">OBJETIVO DE CARRERA</p><strong>El legado continúa</strong>
+        <p id="textoObjetivoLegadoC2138"></p>
+        <progress id="barraObjetivoLegadoC2138" max="4" value="0" aria-label="Oportunidades utilizadas"></progress>
+        <strong id="estadoObjetivoLegadoC2138"></strong><small id="intentosObjetivoLegadoC2138"></small>
+      </article>
+      <article id="objetivoEmblemaC2152" class="hub-objetivo-c2127 oculto">
+        <p class="marca">PAÍS EMBLEMA</p><strong id="tituloObjetivoEmblemaC2152"></strong>
+        <p>Consigue una medalla con tu emblema en un deporte donde todavía no tenga ninguna en esta Carrera.</p>
+        <progress id="barraObjetivoEmblemaC2152" max="4" value="0" aria-label="Oportunidades utilizadas"></progress>
+        <strong id="estadoObjetivoEmblemaC2152"></strong><small id="detalleObjetivoEmblemaC2152"></small>
+        <button id="consultarEmblemaC2153" type="button" class="boton boton-secundario">Ver medallero y récords</button>
+      </article>
+      <article id="crisisDeportivaC2141" class="hub-objetivo-c2127 oculto">
+        <p class="marca">ACONTECIMIENTO DEPORTIVO</p><strong>Una tradición en peligro</strong>
+        <p id="textoCrisisC2141"></p><ul id="rachaCrisisC2141" class="racha-crisis-c2141"></ul>
+        <p id="objetivoCrisisC2141"></p><small id="plazoCrisisC2141"></small>
+        <button id="recordCrisisC2141" type="button" class="boton boton-secundario">Consultar récord deportivo</button>
+      </article>
+      <article class="hub-proxima">
+    <span class="etiqueta-carrera">Próximos JJOO</span>
+
+    <strong id="sedeActualCarrera">Atenas 1896</strong>
+
+    <small id="detalleSedeActualCarrera">Grecia · Europa</small>
+    <aside id="actualidadDeportivaC2142" class="actualidad-c2142 oculto" aria-label="Actualidad deportiva"><h3>Actualidad deportiva</h3><ul id="listaActualidadC2142"></ul></aside>
+  <small id="avisoSedesC2136" class="recompensa-sedes-c2136 oculto"></small>
+    <section id="panelEleccionSedeC2136" class="panel-sedes-c2136 oculto" aria-labelledby="tituloEleccionSedeC2136">
+      <p class="marca">COMITÉ OLÍMPICO INTERNACIONAL</p><h2 id="tituloEleccionSedeC2136">Elige la sede</h2>
+      <p>El COI presenta tres candidaturas. Si no eliges ninguna, se sorteará la sede al jugar.</p><div id="opcionesSedeC2136"></div>
+    </section>
+  <p id="hubEdicionC217" class="hub-edicion"></p><button
+        id="botonJugarCarrera"
+        class="boton boton-principal boton-jugar-carrera"
+        type="button"
+      >
+        Jugar siguientes JJOO
+      </button></article>
+<section class="resumen-carrera">
   <article class="tarjeta-carrera tarjeta-carrera-principal">
   <span class="etiqueta-carrera">
     Delegación
@@ -213,17 +399,6 @@
   </button>
 </article>
 
-  <article class="tarjeta-carrera">
-    <span class="etiqueta-carrera">Nivel</span>
-
-    <strong id="nivelCarrera">
-      1
-    </strong>
-
-    <small id="experienciaCarrera">
-      0 / 500 EXP
-    </small>
-  </article>
 
   <article class="tarjeta-carrera">
     <span class="etiqueta-carrera">
@@ -238,6 +413,8 @@
       Tu historia empieza aquí.
     </small>
   </article>
+
+  
 
   <article class="tarjeta-carrera">
     <span class="etiqueta-carrera">
@@ -268,72 +445,14 @@
   </article>
 </section>
 
-<div
-  class="barra-exp-carrera"
-  aria-label="Progreso de experiencia"
->
-  <span id="progresoExperienciaCarrera"></span>
-</div>
 
-      <button
-        id="botonJugarCarrera"
-        class="boton boton-principal boton-jugar-carrera"
-        type="button"
-      >
-        Jugar siguientes JJOO
-      </button>
 
-      <p class="aviso-prototipo">
-  El progreso de la Carrera se guarda automáticamente
-  en este dispositivo.
-</p>
+      
 
-<button
-  id="botonBorrarCarrera"
-  class="boton boton-secundario boton-borrar-carrera"
-  type="button"
->
-  Borrar Carrera
-</button>
+<div class="hub-paneles"><section id="hubPlantillaResumenC217" class="hub-panel"><h2>Tu delegación</h2><p id="hubPlantillaTextoC217"></p><div id="hubBanderasC217" class="hub-banderas"></div><button id="hubEditarPlantillaC217" type="button" class="boton boton-secundario oculto">Editar plantilla</button></section><section class="hub-panel hub-prensa"><h2>Última portada</h2><div class="hub-portada"><small id="hubFechaPrensaC217"></small><strong id="hubTitularC217"></strong></div><button id="hubLeerPrensaC217" class="boton boton-secundario" type="button">Leer periódico</button></section></div>
 
-      <nav class="menu-carrera" aria-label="Secciones de Carrera">
-        <button id="botonAbrirPaisesCarrera" class="tarjeta-menu-carrera" type="button">
-          <strong>Países</strong>
-          <span id="cantidadPaisesMenuCarrera">
-            0 desbloqueados
-          </span>
-        </button>
 
-        <button id="botonAbrirDeportesCarrera" class="tarjeta-menu-carrera" type="button">
-          <strong>Deportes</strong>
-          <span id="cantidadDeportesMenuCarrera">
-            0 desbloqueados
-          </span>
-        </button>
 
-        <button
-          id="botonAbrirLogros"
-          class="tarjeta-menu-carrera"
-          type="button"
-          disabled
-        >
-          <strong>Logros</strong>
-          <span id="estadoMenuLogros">
-            Se desbloquean en el nivel 4
-          </span>
-        </button>
-
-        <button
-          id="botonAbrirEstadisticas"
-          class="tarjeta-menu-carrera"
-          type="button"
-        >
-          <strong>Estadísticas</strong>
-          <span id="estadoMenuEstadisticas">
-            Resumen de tu Carrera
-          </span>
-        </button>
-      </nav>
 
 
       <section
@@ -360,6 +479,36 @@
           class="lista-ultimos-logros-carrera"
         ></div>
       </section>
+<details class="hub-herramientas"><summary>Herramientas de Carrera</summary>
+      <div class="panel-pruebas-c2127"><strong>Retroceder en Carrera</strong>
+        <button id="retrocederEdicionCarrera" type="button" class="boton boton-secundario" disabled>↶ Retroceder una edición</button>
+        <small id="estadoRetrocesoCarrera" aria-live="polite"></small>
+      </div>
+      <div class="panel-pruebas-c2127"><strong>Administración · Entrenamiento</strong><button id="desbloquearEntrenamientoC2154" type="button" class="boton boton-secundario">Desbloquear Entrenamiento (pruebas)</button><small>No modifica el nivel ni la experiencia.</small></div>
+      <div class="panel-pruebas-c2127"><strong>Panel de pruebas</strong>
+        <label for="accionPruebasC2127">Acción</label><select id="accionPruebasC2127"><option value="nivel">Ir a un nivel</option><option value="ediciones">Simular ediciones</option><option value="sanluis">Ir a San Luis 1904</option><option value="anfitrion">Ir a próximos JJOO con anfitrión</option><option value="legadoAnfitrion">Ir al acontecimiento de legado del anfitrión</option><option value="sedes">Probar elección de sedes futuras</option></select>
+        <label for="cantidadPruebasC2127" id="etiquetaCantidadPruebasC2127">Nivel de destino</label><input id="cantidadPruebasC2127" type="number" min="1" max="7" value="7">
+        <button id="ejecutarPruebasC2127" type="button" class="boton boton-secundario">Ejecutar prueba</button>
+        <button id="simularCrisisC2141" type="button" class="boton boton-secundario">Simular hasta una crisis deportiva</button>
+        <button id="simularMejoraC2141" type="button" class="boton boton-secundario">Simular hasta una mejora deportiva espontánea</button>
+        <small>Las pruebas modifican y guardan la Carrera actual. Exporta una copia antes si quieres conservarla.</small>
+      </div>
+      <div class="oculto" aria-hidden="true"><button id="botonSimular25Carrera" class="boton boton-secundario" type="button">Pruebas · Simular 25 JJOO</button>
+      <button id="botonIrSanLuis1904" class="boton boton-secundario" type="button">Pruebas · Ir a San Luis 1904</button>
+      <button id="botonSubirNivelCarrera" class="boton boton-secundario" type="button">Pruebas · Subir nivel</button></div>
+      <p id="estadoSimular25Carrera" class="aviso-prototipo" aria-live="polite"></p>
+      <p class="aviso-prototipo">
+  El progreso de la Carrera se guarda automáticamente
+  en este dispositivo.
+</p>
+
+<button
+  id="botonBorrarCarrera"
+  class="boton boton-secundario boton-borrar-carrera"
+  type="button"
+>
+  Borrar Carrera
+</button></details>
     </section>
 
 
@@ -373,8 +522,8 @@
       <p class="marca">ROAD TO GOLD · CARRERA</p>
       <h1>Construye tu delegación olímpica</h1>
       <p class="texto-tutorial-principal">
-        Empiezas con una colección limitada de países y deportes.
-        En cada edición deberás asignar cada país al deporte donde
+        Empiezas con diez países en tu colección y en tu plantilla activa.
+        En Atenas participan siete de los diez. En el nivel 2 desbloquearás los logros. Cuando tu colección supere los diez países podrás gestionar tu plantilla. Deberás asignar cada país al deporte donde
         creas que puede rendir mejor.
       </p>
       <div class="claves-tutorial-inicial">
@@ -409,6 +558,90 @@
   </div>
 </section>
 
+<!-- C2.0.1: elección inicial y plantilla -->
+<section id="pantallaEntrenamientoC2154" class="pantalla pantalla-carrera oculto"><div class="desarrollo-pantalla-c2152"><header class="cabecera-carrera"><div><p class="marca">DESARROLLO A LARGO PLAZO</p><h1>Entrenamiento</h1></div><button id="repetirTutorialEntrenamientoC2155" type="button" class="boton boton-secundario oculto">Ver guía</button></header><div id="contenidoEntrenamientoC2154" class="entrenamiento-c2154"></div></div></section>
+<section id="pantallaDesarrolloC2152" class="pantalla pantalla-carrera oculto" aria-labelledby="tituloDesarrolloC2152">
+  <div class="desarrollo-pantalla-c2152">
+    <header class="cabecera-carrera"><div><p class="marca">HISTORIA DE TU DELEGACIÓN</p><h1 id="tituloDesarrolloC2152">Desarrollo</h1><p>Los cambios deportivos que han marcado el camino de tus países.</p></div></header>
+    <div class="desarrollo-filtros-c2152" role="group" aria-label="Filtrar cambios de desarrollo"><button id="filtroDesarrolloC2152_todo" type="button" class="boton boton-secundario activo" aria-pressed="true">Todo</button><button id="filtroDesarrolloC2152_permanente" type="button" class="boton boton-secundario" aria-pressed="false">Permanente</button><button id="filtroDesarrolloC2152_temporal" type="button" class="boton boton-secundario" aria-pressed="false">Temporal activo</button></div>
+    <p id="notaHistorialDesarrolloC2152" class="desarrollo-desempeno-c2152" role="status"></p><div id="listaHistorialDesarrolloC2152" class="desarrollo-lista-c2152" aria-live="polite"></div>
+  </div>
+</section>
+<section id="pantallaPeriodico" class="pantalla pantalla-carrera oculto"><div class="periodico-controles"><button id="volverPeriodico" class="boton boton-secundario">Volver a Carrera</button><button id="editarCabecerasPeriodico" class="boton boton-secundario" type="button" aria-haspopup="dialog">Editar cabeceras</button><button id="periodicoAnterior" class="boton boton-secundario" aria-label="Edición anterior">‹</button><form id="periodicoIrForm" class="periodico-ir" novalidate><label for="periodicoNumero">Edición</label><input id="periodicoNumero" type="number" min="1" step="1" inputmode="numeric" aria-describedby="periodicoPagina periodicoAviso" autocomplete="off"><span id="periodicoPagina" aria-live="polite"></span><button id="periodicoIr" type="submit" class="boton boton-secundario">Ir</button><span id="periodicoAviso" role="status"></span></form><button id="periodicoSiguiente" class="boton boton-secundario" aria-label="Edición siguiente">›</button></div><div id="portadaPeriodico" class="periodico-portada"></div><button id="continuarPreviaSanLuis1904" class="boton boton-principal oculto" type="button">Conocer el programa de San Luis</button><button id="continuarPreviaGlobalesC2162" class="boton boton-principal oculto" type="button">Conocer el acontecimiento</button></section>
+<section id="pantallaPackC201" class="pantalla pantalla-carrera oculto">
+  <div class="emblema-escena-c2146">
+    <div class="emblema-estrellas-c2146" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="emblema-contenido-c2146">
+      <p class="marca emblema-marca-c2146">ROAD TO GOLD <span>·</span> UNA NUEVA CARRERA</p>
+      <section id="inicioEmblemaElegir">
+        <p class="emblema-epoca-c2146">ATENAS · 1896</p>
+        <h1 class="emblema-titulo-c2146">Algo grande está<br> a punto de comenzar.</h1>
+        <h2>Elige el país emblema de tu delegación</h2>
+        <p>Formará parte de tu colección inicial, junto a otros nueve países. Será una bandera protagonista de tu historia y servirá de referencia para logros y futuras narrativas.</p>
+        <p class="emblema-nota-c2146">Los otros nueve países se sortearán teniendo en cuenta la fuerza del emblema, para ofrecerte una colección equilibrada y diferente en cada Carrera. Ser emblema no concede ventajas deportivas.</p>
+        <div class="emblema-buscador-c2146">
+          <label for="buscarEmblemaC2146">Busca tu país</label>
+          <input id="buscarEmblemaC2146" type="search" placeholder="Escribe el nombre de un país…" autocomplete="off" />
+          <p id="inicioEmblemaCantidad" role="status" class="emblema-contador-c2146"></p>
+          <div id="opcionesPackC201" class="emblema-opciones-c2146"></div>
+        </div>
+      </section>
+      <section id="inicioEmblemaConfirmar" class="oculto">
+        <p class="emblema-epoca-c2146">TU BANDERA, TU HISTORIA</p>
+        <div id="confirmarEmblemaBandera" class="emblema-bandera-grande-c2146"></div>
+        <h1 id="confirmarEmblemaNombre" class="emblema-titulo-c2146"></h1>
+        <p>¿Estás seguro de que quieres que este país sea el emblema de tu Carrera?</p>
+        <p class="emblema-nota-c2146">Al confirmar, se sortearán y guardarán los nueve compañeros. No podrás volver a sortearlos.</p>
+        <p id="confirmarEmblemaAviso" class="emblema-aviso-c2146 oculto" role="status"></p>
+        <div class="emblema-acciones-c2146"><button id="confirmarEmblemaNo" class="boton boton-secundario" type="button">Elegir otro país</button><button id="confirmarEmblemaSi" class="boton boton-principal" type="button">Sí, este será mi emblema</button></div>
+      </section>
+      <section id="inicioEmblemaColeccion" class="oculto">
+        <p class="emblema-epoca-c2146">TU PRIMERA DELEGACIÓN</p>
+        <h1 id="inicioColeccionTitulo" class="emblema-titulo-c2146" aria-live="polite"></h1>
+        <p id="inicioColeccionTexto"></p>
+        <button id="revelarPaisesC2146" class="boton boton-principal" type="button">Revelar los otros nueve países</button>
+        <div id="inicioColeccionCartas" class="emblema-cartas-c2146"></div>
+        <button id="revelarDeportesC2146" class="boton boton-principal oculto" type="button">Revelar deportes</button>
+      </section>
+      <section id="inicioEmblemaDeportes" class="oculto">
+        <p class="emblema-epoca-c2146">ATENAS · 1896</p>
+        <h1 class="emblema-titulo-c2146">El primer capítulo.</h1>
+        <p>Siete disciplinas. Una delegación. Asigna cada país al deporte donde creas que puede rendir mejor y empieza a construir tu legado.</p>
+        <div id="inicioDeportesCartas" class="rejilla-cartas-tutorial rejilla-deportes-tutorial"></div>
+        <p class="emblema-nota-c2146">En el nivel 2 desbloquearás los logros. Al superar los diez países en tu colección, podrás gestionar tu plantilla.</p>
+        <button id="inicioComenzarC2146" class="boton boton-principal" type="button">Comenzar Atenas 1896</button>
+      </section>
+      <p id="inicioEmblemaError" role="alert" class="emblema-error-c2146"></p>
+      <button id="salirPackC201" class="boton boton-secundario emblema-salir-c2146" type="button">Volver al menú</button>
+    </div>
+  </div>
+</section>
+<section id="pantallaDesbloqueoPlantillaC214" class="pantalla pantalla-carrera oculto">
+  <div class="c201-panel desbloqueo-plantilla-c214">
+    <p class="marca">COLECCIÓN AMPLIADA</p>
+    <h1>Tu delegación crece</h1>
+    <p id="textoDesbloqueoC214" aria-live="polite"></p>
+    <div id="ayudaPlantillaC214" class="ayuda-plantilla-c214">
+      <p class="marca">NUEVA FUNCIÓN DESBLOQUEADA</p>
+      <h2>Gestiona tu plantilla</h2>
+      <p>A partir de ahora debes formar tu delegación con diez países que entrarán en el draft de cada edición olímpica. Los demás seguirán en tu colección, listos para incorporarse cuando quieras.</p>
+      <button id="elegirPlantillaParisC214" type="button" class="boton boton-principal">Elegir mi delegación</button>
+    </div>
+    <button id="salirDesbloqueoPlantillaC214" type="button" class="boton boton-secundario">Volver al menú</button>
+  </div>
+</section>
+<section id="pantallaPlantillaC201" class="pantalla pantalla-carrera oculto">
+  <div class="c201-panel">
+    <p class="marca">ROAD TO GOLD · CARRERA</p>
+    <h1>Tu delegación olímpica</h1><p id="textoPlantillaSanLuis1904">Elige diez países antes de los Juegos. Solo ellos entrarán en el sorteo. Tu selección se conserva hasta que decidas cambiarla.</p>
+    <h2 id="contadorPlantillaC201" aria-live="polite">10 / 10 plazas</h2>
+    <p id="mensajePlantillaC201" aria-live="polite"></p>
+    <div id="activosPlantillaC201" class="rejilla-plantilla-c201"></div>
+    <button id="vaciarPlantillaC215" type="button" class="boton boton-secundario">Vaciar plantilla</button>
+    <h2>Tu colección</h2><div id="reservasPlantillaC201" class="rejilla-plantilla-c201"></div>
+    <div class="acciones-plantilla-c201"><button id="guardarPlantillaC201" type="button" class="boton boton-principal">Confirmar delegación</button><button id="cancelarPlantillaC201" type="button" class="boton boton-secundario">Cancelar</button></div>
+  </div>
+</section>
 <!-- CATÁLOGO DE PAÍSES DE CARRERA -->
 <section id="pantallaCatalogoPaises" class="pantalla pantalla-estadisticas oculto">
   <header class="cabecera-estadisticas">
@@ -770,6 +1003,7 @@
     class="presentacion-deportes"
   ></div>
 
+  <p id="avisoProgramaSanLuis1904" class="oculto" role="status">Edición especial: Boxeo y Saltos están invitados. Estos Juegos pueden producir resultados más caóticos en todos los deportes.</p>
   <button
     id="botonComenzarDraft"
     class="boton boton-principal"
@@ -778,6 +1012,13 @@
   >
     Comenzar draft
   </button>
+</section>
+<section id="pantallaSanLuis1904" class="pantalla pantalla-carrera oculto">
+  <div class="c201-panel sanluis-evento">
+    <p class="marca">ROAD TO GOLD · SAN LUIS 1904</p>
+    <div id="contenidoSanLuis1904" aria-live="polite"></div>
+    <div id="accionesSanLuis1904" class="acciones-plantilla-c201"></div>
+  </div>
 </section>
     <!-- PANTALLA DE JUEGO -->
     <section id="pantallaJuego" class="pantalla oculto">
@@ -818,7 +1059,7 @@
               class="boton boton-secundario"
               type="button"
             >
-              ← Volver al inicio
+              ← Volver al menú
             </button>
 
         </div>
@@ -860,6 +1101,9 @@
           <div>
             <h2 id="nombrePaisActual">—</h2>
             <p id="textoPaisActual">Elige un deporte libre.</p>
+            <div id="avisosDraftC2142" class="avisos-draft-c2142 oculto"></div>
+            <span id="objetivoEmblemaDraftC2155" class="objetivo-emblema-c2155 oculto"></span>
+            <span id="etiquetaAnfitrionC2134" class="etiqueta-anfitrion-c2134 oculto">★ Anfitrión</span>
           </div>
 
         </div>
@@ -867,6 +1111,9 @@
       </section>
 
 
+      <section id="pendientesDraftC2127" class="pendientes-draft-c2127 oculto" aria-label="Plantilla del draft y países por salir">
+        <strong id="tituloPendientesDraftC2127">Plantilla del draft</strong><div id="listaPendientesDraftC2127"></div>
+      </section>
       <section class="zona-deportes">
 
         <div class="encabezado-seccion">
@@ -902,6 +1149,7 @@
         </span>
       </aside>
 
+      <aside id="avisoEntrenamientoDraftC2156" class="ent56-draft oculto" aria-live="polite"></aside>
       <p
         id="mensajeJuego"
         class="mensaje"
@@ -926,6 +1174,7 @@
         class="resumen-final"
       ></div>
 
+      <aside id="avisoEntrenamientoFinalC2156" class="ent56-draft oculto" aria-live="polite"></aside>
       <button
         id="botonComenzarJuegos"
         class="boton boton-principal"
@@ -935,6 +1184,44 @@
       </button>
 
     </section>
+    <!-- PREVIA OLÍMPICA · PROTOTIPO -->
+    <section id="pantallaPreviaOlimpica" class="pantalla pantalla-previa-olimpica oculto" aria-labelledby="tituloPreviaOlimpica">
+      <p class="marca">ROAD TO GOLD · PREVIA</p>
+      <h1 id="tituloPreviaOlimpica">Previa olímpica</h1>
+      <p>Descubre qué acontecimientos pueden marcar estos JJOO para tu delegación</p>
+      <div id="listaNoticiasPrevia" class="lista-noticias-previa"></div>
+      <button id="botonContinuarPrevia" class="boton boton-principal" type="button">Comienzan los Juegos</button>
+    </section>
+    <!-- PRESENTACIÓN DE SEDE · CARRERA -->
+<section
+  id="pantallaSedeCarrera"
+  class="pantalla pantalla-sede-carrera oculto"
+>
+  <div class="tarjeta-presentacion-sede-carrera">
+    <p class="marca">ROAD TO GOLD · CARRERA</p>
+
+    <div class="bandera-sede-presentacion marco-bandera">
+      <img id="banderaSedeCarrera" src="" alt="">
+      <span id="banderaSedeCarreraAlternativa" class="bandera-alternativa">?</span>
+    </div>
+
+    <p class="eyebrow-sede-carrera">JUEGOS OLÍMPICOS</p>
+    <h1 id="nombreSedeCarrera">Atenas 1896</h1>
+    <p id="paisSedeCarrera" class="pais-sede-carrera">Grecia</p>
+
+    <div class="separador-sede-carrera" aria-hidden="true"></div>
+    <p class="mensaje-sede-carrera">Comienzan unos nuevos Juegos Olímpicos</p>
+
+    <button
+      id="botonEntrarCeremoniaCarrera"
+      class="boton boton-principal"
+      type="button"
+    >
+      Comenzar Juegos
+    </button>
+  </div>
+</section>
+
     <!-- CEREMONIA DE LOS JUEGOS -->
 <section
   id="pantallaCeremonia"
@@ -989,17 +1276,28 @@
     </header>
 
 
-    <div class="contenido-ceremonia">
+    <div class="contenido-ceremonia" id="contenidoCeremoniaC2131" tabindex="0" aria-label="Resultados de la ceremonia">
 
       <div class="presentacion-ceremonia">
 
         <p class="marca">ROAD TO GOLD</p>
+        <div id="solapaSedeCeremonia" class="solapa-sede-ceremonia oculto">
+          <div class="bandera-solapa-sede marco-bandera">
+            <img id="banderaSolapaSedeCeremonia" src="" alt="">
+            <span id="banderaSolapaSedeCeremoniaAlternativa" class="bandera-alternativa">?</span>
+          </div>
+          <div>
+            <span>JUEGOS OLÍMPICOS</span>
+            <strong id="textoSolapaSedeCeremonia">ATENAS 1896</strong>
+            <small id="paisSolapaSedeCeremonia">Grecia</small>
+          </div>
+        </div>
         <p
-      id="indicadorModoCeremonia"
-      class="indicador-modo oculto"
->
-      MODO CARRERA
-</p>
+          id="indicadorModoCeremonia"
+          class="indicador-modo oculto indicador-modo-ceremonia-tecnico"
+        >
+          MODO CARRERA
+        </p>
         <h1 id="nombreDeporteCeremonia">
           Atletismo
         </h1>
@@ -1087,6 +1385,9 @@
       </div>
 
 
+    </div>
+
+    <footer class="navegacion-ceremonia-c2131">
       <button
         id="botonSiguienteDeporte"
         class="boton boton-principal boton-siguiente-deporte"
@@ -1095,8 +1396,7 @@
       >
         Siguiente deporte
       </button>
-
-    </div>
+    </footer>
   </div>
 </section>
    <!-- RESULTADOS DE LOS JUEGOS -->
@@ -1119,6 +1419,7 @@
     id="nombreDelegacionResultados"
     class="nombre-delegacion-resultados oculto"
   ></p>
+
 
 
 
@@ -1298,6 +1599,7 @@
       <span>🥇</span>
       <span>🥈</span>
       <span>🥉</span>
+      <span class="cabecera-rendimiento">Rendimiento</span>
     </div>
 
     <div id="resultadosPorDeporte"></div>
@@ -1388,7 +1690,7 @@
       class="boton boton-secundario"
       type="button"
     >
-      Volver al inicio
+      Volver al menú
     </button>
   </div>
 
@@ -1478,6 +1780,20 @@
   </button>
 
 </section>
+<!-- Recompensas experimentales de niveles 3–6 -->
+<div id="modalProgresionC2117" class="modal-carrera oculto" role="dialog" aria-modal="true" aria-labelledby="tituloProgresionC2117">
+  <div class="contenido-modal-carrera">
+    <p id="marcaProgresionC2117" class="marca"></p>
+    <h2 id="tituloProgresionC2117"></h2>
+    <p id="textoProgresionC2117" class="texto-modal-carrera"></p>
+    <details id="consultaRecompensaC2123" class="consulta-recompensa-c2123 oculto">
+      <summary><span id="tituloConsultaC2123">Ver colección</span></summary>
+      <div id="contenidoConsultaC2123" class="consulta-rejilla-c2123"></div>
+    </details>
+    <div id="opcionesProgresionC2117" class="rejilla-catalogo-estadisticas"></div>
+    <div class="acciones-modal-carrera"><button id="continuarProgresionC2117" type="button" class="boton boton-principal">Continuar</button></div>
+  </div>
+</div>
 <!-- MODAL PARA NOMBRAR LA DELEGACIÓN -->
 <div
   id="modalNombreDelegacion"
@@ -1497,7 +1813,7 @@
     </h2>
 
     <p class="texto-modal-carrera">
-      Este nombre representará a tu equipo durante
+      Has desbloqueado los logros. Este nombre representará a tu equipo durante
       toda la Carrera. Podrás modificarlo más adelante.
     </p>
 
@@ -1655,12 +1971,12 @@
 
       <article class="tarjeta-recompensa-nivel4">
         <span class="icono-recompensa-nivel4">
-          🎯
+          🚣
         </span>
 
         <div>
           <small>Nuevo deporte</small>
-          <strong>Tiro</strong>
+          <strong>Remo</strong>
         </div>
       </article>
 
@@ -1679,7 +1995,7 @@
         <span class="icono-recompensa-nivel4 icono-bandera-nivel4">
           <img
             id="banderaCanadaNivel4"
-            src="assets/banderas/Canadá.png"
+            src="assets/banderas/Canada.png"
             alt="Bandera de Canadá"
           >
           <span id="banderaAlternativaCanadaNivel4">CAN</span>
@@ -1729,7 +2045,7 @@
 
     <p class="texto-modal-nivel7">
       Un país inesperado se unirá a tu colección.
-      Además, desbloquearás Tenis y las futuras
+      Además, desbloquearás Escalada y las futuras
       ediciones pasarán a tener 8 países y 8 deportes.
     </p>
 
@@ -1763,7 +2079,7 @@
         </div>
 
         <strong id="nombrePaisSorteoNivel7">
-          Fiji · San Marino · Kenia
+          Kenia · Bulgaria · Nueva Zelanda
         </strong>
 
         <span id="textoEstadoSorteoNivel7">
@@ -1799,10 +2115,10 @@
         </article>
 
         <article>
-          <span>🎾</span>
+          <span>🧗</span>
           <div>
             <small>Nuevo deporte</small>
-            <strong>Tenis</strong>
+            <strong>Escalada</strong>
           </div>
         </article>
 
@@ -1817,8 +2133,7 @@
       </div>
 
       <p class="explicacion-ocho-deportes">
-        Cada edición incorporará un segundo deporte
-        del grupo de 5 pruebas.
+        Se sortearán ocho deportes entre los desbloqueados.
       </p>
 
       <button
@@ -1853,7 +2168,7 @@
 
     <p class="texto-modal-nivel6">
       Recibirás dos países nuevos y desbloquearás
-      Ciclismo de forma permanente.
+      Piragüismo de forma permanente.
     </p>
 
     <p
@@ -2007,11 +2322,11 @@
         </article>
 
         <article>
-          <span>🚴</span>
+          <span>🛶</span>
 
           <div>
             <small>Nuevo deporte</small>
-            <strong>Ciclismo</strong>
+            <strong>Piragüismo</strong>
           </div>
         </article>
 
@@ -2119,6 +2434,45 @@
     </div>
   </div>
 
+  <dialog id="modalCabecerasPeriodico" class="ajustes-rtg" aria-labelledby="tituloCabecerasPeriodico">
+    <h2 id="tituloCabecerasPeriodico">Nombre del periódico por época</h2>
+    <p>Personaliza las cabeceras de la época actual y las anteriores. Deja un campo vacío para recuperar el nombre original.</p>
+    <form id="formCabecerasPeriodico">
+      <div class="periodico-editar-cabeceras">
+        <label for="cabecera-pioneros"><span class="cabecera-epoca"><svg class="cabecera-icono-calendario" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2m4 0h2"/></svg><span>1896–1936</span></span><input id="cabecera-pioneros" type="text" maxlength="60" autocomplete="off"></label>
+        <label for="cabecera-renacimiento"><span class="cabecera-epoca"><svg class="cabecera-icono-calendario" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2m4 0h2"/></svg><span>1948–1972</span></span><input id="cabecera-renacimiento" type="text" maxlength="60" autocomplete="off"></label>
+        <label for="cabecera-expansion"><span class="cabecera-epoca"><svg class="cabecera-icono-calendario" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2m4 0h2"/></svg><span>1976–2000</span></span><input id="cabecera-expansion" type="text" maxlength="60" autocomplete="off"></label>
+        <label for="cabecera-digital"><span class="cabecera-epoca"><svg class="cabecera-icono-calendario" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2m4 0h2"/></svg><span>2004–2024</span></span><input id="cabecera-digital" type="text" maxlength="60" autocomplete="off"></label>
+        <label for="cabecera-futuro"><span class="cabecera-epoca"><svg class="cabecera-icono-calendario" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2m4 0h2"/></svg><span>2028+</span></span><input id="cabecera-futuro" type="text" maxlength="60" autocomplete="off"></label>
+      </div>
+      <div class="periodico-controles"><button class="boton boton-secundario" type="button" id="cancelarCabecerasPeriodico">Cancelar</button><button class="boton boton-principal" type="submit">Guardar nombres</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="modalAjustes" class="ajustes-rtg" aria-labelledby="tituloAjustes">
+    <h2 id="tituloAjustes">Ajustes</h2>
+    <label class="ajuste-accesibilidad"><input type="checkbox" id="modoDaltonico"> Modo daltónico</label>
+    <p>Añade símbolos a los colores de las asignaciones, sin mostrar las notas.</p>
+    <div class="leyenda-colores-como-jugar" aria-label="Símbolos de nivel">
+      <span class="color-como-jugar color-rojo">× Rojo</span>
+      <span class="color-como-jugar color-naranja">→ Naranja</span>
+      <span class="color-como-jugar color-amarillo">↑ Amarillo</span>
+      <span class="color-como-jugar color-verde">↑↑ Verde</span>
+      <span class="color-como-jugar color-azul">★ Azul</span>
+    </div>
+    <section aria-labelledby="tituloCopiasCarrera">
+      <h3 id="tituloCopiasCarrera">Copias de Carrera</h3>
+      <p>Exporta tu partida antes de actualizar o borrar el juego.</p>
+      <button id="exportarCarrera" class="boton boton-secundario" type="button">Exportar partida</button>
+      <button id="exportarRespaldoCarrera" class="boton boton-secundario" type="button">Exportar copia anterior</button>
+      <button id="importarCarrera" class="boton boton-secundario" type="button">Importar partida</button>
+      <input id="archivoImportarCarrera" type="file" accept=".json,application/json" hidden>
+      <button id="recuperarCarrera" class="boton boton-secundario" type="button">Recuperar copia anterior</button>
+      <p id="estadoCopiasCarrera" role="status" aria-live="polite"></p>
+    </section>
+    <form method="dialog"><button class="boton boton-principal" type="submit">Cerrar</button></form>
+  </dialog>
+
   <div id="modalComoJugar" class="modal-carrera modal-como-jugar oculto" role="dialog" aria-modal="true" aria-labelledby="tituloComoJugar">
     <div class="contenido-modal-carrera contenido-modal-como-jugar">
       <button id="botonCerrarComoJugar" class="boton-cerrar-modal" type="button" aria-label="Cerrar">×</button>
@@ -2142,7 +2496,8 @@
         <h3>Qué significan los colores</h3>
         <div class="leyenda-colores-como-jugar" aria-label="Significado de los colores">
           <span class="color-como-jugar color-rojo"><b>Rojo</b><small>Muy débil</small></span>
-          <span class="color-como-jugar color-amarillo"><b>Amarillo</b><small>Puede sumar</small></span>
+          <span class="color-como-jugar color-naranja"><b>Naranja</b><small>Apuesta arriesgada</small></span>
+          <span class="color-como-jugar color-amarillo"><b>Amarillo</b><small>Competitivo</small></span>
           <span class="color-como-jugar color-verde"><b>Verde</b><small>Buena elección</small></span>
           <span class="color-como-jugar color-azul"><b>Azul</b><small>Especialista</small></span>
         </div>
@@ -2163,7 +2518,7 @@
             <h4>Modo Carrera</h4>
             <ul>
               <li>Conserva tu progreso entre ediciones.</li>
-              <li>Desbloquea países, deportes y ventajas hasta el nivel 8.</li>
+              <li>Los logros se desbloquean en el nivel 2. Al superar los diez países en tu colección, desbloqueas la plantilla. En el nivel 3 recibes un país. Consigue nuevas recompensas hasta el nivel 6.</li>
             </ul>
           </article>
           <article class="modo-como-jugar">
@@ -2180,7 +2535,36 @@
     </div>
   </div>
   </main>
+  <div id="modalAnfitrionC2134" class="modal-carrera oculto" role="dialog" aria-modal="true" aria-labelledby="tituloAnfitrionC2134">
+    <div class="contenido-modal-carrera modal-anfitrion-c2134">
+      <p class="etiqueta-anfitrion-c2134">★ EFECTO ANFITRIÓN</p>
+      <h2 id="tituloAnfitrionC2134"></h2><p id="textoAnfitrionC2134"></p><p id="notaPreviaAnfitrionC2135" class="nota-previa-anfitrion-c2135 oculto">Al estar desbloqueado y poder competir, se clasifica automáticamente para los Juegos Olímpicos y ocupa una plaza fija de tu delegación. Si no lo incluyes en la plantilla, sustituirá al azar a otro país durante estos Juegos.</p>
+      <div id="ejemplosAnfitrionC2134" class="ejemplos-anfitrion-c2134 oculto" aria-label="Mejora de color"><span class="muestra-anfitrion-c2134 rojo">rojo</span> → <span class="muestra-anfitrion-c2134 naranja">naranja</span> → <span class="muestra-anfitrion-c2134 amarillo">amarillo</span> → <span class="muestra-anfitrion-c2134 verde">verde</span> → <span class="muestra-anfitrion-c2134 azul">azul</span></div>
+      <button id="continuarAnfitrionC2134" type="button" class="boton boton-principal">Continuar</button>
+    </div>
+  </div>
 
+
+  <div id="modalLegadoAnfitrionC2138" class="modal-carrera oculto" role="dialog" aria-modal="true" aria-labelledby="tituloLegadoAnfitrionC2138">
+    <div class="contenido-modal-carrera modal-anfitrion-c2134 modal-legado-anfitrion-c2138">
+      <p class="etiqueta-anfitrion-c2134" id="marcaLegadoAnfitrionC2138"></p>
+      <h2 id="tituloLegadoAnfitrionC2138"></h2><p id="textoLegadoAnfitrionC2138"></p>
+      <div id="contenidoCrisisC2158" class="contenido-crisis-c2158"></div>
+      <p id="detalleLegadoC2141" class="consecuencia-legado-c2141"></p>
+      <div id="accionesLegadoAnfitrionC2138" class="acciones-legado-anfitrion-c2138"></div>
+    </div>
+  </div>
+  <div id="modalCelebracionC2147" class="modal-carrera oculto" role="dialog" aria-modal="true" aria-labelledby="tituloCelebracionC2147">
+    <div class="contenido-modal-carrera celebracion-c2147">
+      <p class="etiqueta-anfitrion-c2134" id="marcaCelebracionC2147"></p>
+      <div id="imagenCelebracionC2147" class="imagen-celebracion-c2147" aria-live="polite"></div>
+      <h2 id="tituloCelebracionC2147"></h2>
+      <p id="textoCelebracionC2147" class="texto-modal-carrera"></p>
+      <div id="recordCelebracionC2150"></div>
+      <p id="detalleCelebracionC2147" class="detalle-celebracion-c2147" aria-live="polite"></p>
+      <button id="continuarCelebracionC2147" type="button" class="boton boton-principal">Continuar</button>
+    </div>
+  </div>
   <aside id="avisoAnalitica" class="aviso-analitica oculto" role="dialog" aria-live="polite" aria-label="Preferencias de analítica">
     <div class="contenido-aviso-analitica">
       <strong>Ayúdanos a mejorar Road to Gold</strong>
@@ -2196,6 +2580,8 @@
   <!-- Primero se cargan los datos -->
   <script src="datos/deportes.js"></script>
   <script src="datos/paises.js"></script>
+  <script src="datos/sedes.js"></script>
+  <script src="js/fuerza-pais.js"></script>
 
   <!-- Después se cargan los sistemas del juego -->
   <script src="js/base.js"></script>
@@ -2204,13 +2590,38 @@
   <script src="js/motor.js"></script>
   <script src="js/records.js"></script>
   <script src="js/logros.js"></script>
+  <script src="js/redaccion.js"></script>
+  <script src="js/periodico.js"></script>
+  <script src="js/guardado-carrera.js"></script>
+  <script src="js/retroceso-carrera.js"></script>
+  <script src="js/progresion-carrera.js"></script>
+  <script src="js/objetivos-carrera.js"></script>
   <script src="js/carrera.js"></script>
+  <script src="js/inicio-carrera.js"></script>
+  <script src="js/san-luis-1904.js"></script>
+  <script src="js/legado-anfitrion.js"></script>
+  <script src="js/por-fin-globales.js"></script>
+  <script src="js/desarrollo-carrera.js"></script>
+  <script src="js/regreso-emblema.js"></script>
+  <script src="js/historial-desarrollo.js"></script>
+  <script src="js/calibracion-entrenamiento.js"></script>
+  <script src="js/distribuciones-entrenamiento.js"></script>
+  <script src="js/extremos-entrenamiento.js"></script>
+  <script src="js/entrenamiento-carrera.js"></script>
+  <script src="js/celebraciones-carrera.js"></script>
+  <script src="js/anfitrion-carrera.js"></script>
   <script src="js/desafios.js"></script>
   <script src="js/draft.js"></script>
+  <script src="js/noticias.js"></script>
   <script src="js/simulacion.js"></script>
+  <script src="js/laboratorio.js"></script>
 
   <!-- Principal se carga el último porque conecta los botones -->
+  <script src="js/pruebas-carrera.js"></script>
   <script src="js/principal.js"></script>
+  <script src="js/ajustes.js"></script>
+  <script src="js/hub-carrera.js"></script>
+  <script src="js/batalla.js"></script>
 
 </body>
 </html>

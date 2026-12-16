@@ -65,7 +65,7 @@ const PARAMETROS_VARIABILIDAD = {
   }
 };
 
-function simularDeporte(
+function simularDeporteClasico(
   nota,
   numeroPruebas,
   variabilidad
@@ -81,7 +81,7 @@ function simularDeporte(
     prueba < numeroPruebas;
     prueba += 1
   ) {
-    const medalla = simularUnaPrueba(
+    const medalla = simularUnaPruebaClasica(
       nota,
       variabilidad
     );
@@ -102,8 +102,8 @@ function simularDeporte(
   return resultado;
 }
 
-function simularUnaPrueba(nota, variabilidad) {
-  const probabilidades = calcularProbabilidadesPrueba(
+function simularUnaPruebaClasica(nota, variabilidad) {
+  const probabilidades = calcularProbabilidadesPruebaClasico(
     nota,
     variabilidad
   );
@@ -134,7 +134,7 @@ function simularUnaPrueba(nota, variabilidad) {
   return null;
 }
 
-function calcularProbabilidadesPrueba(
+function calcularProbabilidadesPruebaClasico(
   nota,
   variabilidad
 ) {
@@ -246,6 +246,238 @@ function calcularProbabilidadesPrueba(
     bronce:
       probabilidadTotalMedalla *
       repartoFinal.bronce
+  };
+}
+
+/* ===================================================== */
+/* MOTOR EXPERIMENTAL 2.1                                */
+/* ===================================================== */
+
+/*
+  Primera versión jugable del nuevo enfoque:
+
+  - La nota del Excel sigue siendo la fuerza real.
+  - La variabilidad solo controla cuánto puede desviarse la
+    "forma olímpica" de esa edición.
+  - La forma se sortea una vez por país/deporte/edición y
+    puede producir una nota efectiva decimal.
+  - Después cada prueba mantiene una tirada independiente.
+  - La fortuna se sigue comparando con la nota original,
+    nunca con la forma oculta.
+
+  Estos valores son deliberadamente experimentales y están
+  pensados para poder comparar sensaciones jugando antes de
+  cerrar el Motor 2.0 definitivo.
+*/
+const DESVIACION_FORMA_OLIMPICA = {
+  1: 0.08,
+  2: 0.25,
+  3: 0.55,
+  4: 1.05,
+  5: 1.60,
+  6: 2.15
+};
+
+/*
+  La forma tiene también un límite duro por variabilidad.
+  Así una edición extraordinaria sigue existiendo, pero no puede
+  convertir un 5 en un 10 ni un 0 en una potencia mundial.
+*/
+const LIMITE_FORMA_OLIMPICA = {
+  1: 0.25,
+  2: 0.60,
+  3: 1.25,
+  4: 2.25,
+  5: 3.50,
+  6: 4.75
+};
+
+const CURVA_MEDALLA_EXPERIMENTAL = [
+  0.001, 0.003, 0.012, 0.043, 0.080, 0.140,
+  0.230, 0.350, 0.520, 0.700, 0.950
+];
+
+const CURVA_ORO_EXPERIMENTAL = [
+  0.00005, 0.00020, 0.00100, 0.00600, 0.01800, 0.04000,
+  0.08000, 0.13000, 0.20000, 0.32000, 0.50000
+];
+
+const CURVA_PLATA_EXPERIMENTAL = [
+  0.00015, 0.00080, 0.00300, 0.01100, 0.02200, 0.04000,
+  0.07000, 0.10000, 0.15000, 0.20000, 0.25000
+];
+
+function limitarNotaMotor(valor) {
+  return Math.max(0, Math.min(10, Number(valor) || 0));
+}
+
+function interpolarCurvaMotor(curva, nota) {
+  const notaLimitada = limitarNotaMotor(nota);
+  const inferior = Math.floor(notaLimitada);
+
+  if (inferior >= 10) {
+    return curva[10];
+  }
+
+  const pesoSuperior = notaLimitada - inferior;
+
+  return (
+    curva[inferior] * (1 - pesoSuperior) +
+    curva[inferior + 1] * pesoSuperior
+  );
+}
+
+function generarNormalEstandarMotor() {
+  // Box-Muller. Evitamos log(0) por seguridad.
+  const u1 = Math.max(Number.EPSILON, Math.random());
+  const u2 = Math.random();
+
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+function generarNotaEfectivaExperimental(notaBase, variabilidad) {
+  const desviacion = DESVIACION_FORMA_OLIMPICA[variabilidad] ?? 0.55;
+  const limite = LIMITE_FORMA_OLIMPICA[variabilidad] ?? 1.25;
+
+  const formaSinLimitar = generarNormalEstandarMotor() * desviacion;
+  const forma = Math.max(-limite, Math.min(limite, formaSinLimitar));
+
+  return limitarNotaMotor(Number(notaBase) + forma);
+}
+
+function calcularProbabilidadesPruebaExperimental(nota) {
+  const probabilidadTotalMedalla = interpolarCurvaMotor(
+    CURVA_MEDALLA_EXPERIMENTAL,
+    nota
+  );
+
+  const oro = interpolarCurvaMotor(
+    CURVA_ORO_EXPERIMENTAL,
+    nota
+  );
+
+  const plata = interpolarCurvaMotor(
+    CURVA_PLATA_EXPERIMENTAL,
+    nota
+  );
+
+  const bronce = Math.max(
+    0,
+    probabilidadTotalMedalla - oro - plata
+  );
+
+  return { oro, plata, bronce };
+}
+
+function simularUnaPruebaExperimental(notaEfectiva) {
+  const probabilidades = calcularProbabilidadesPruebaExperimental(
+    notaEfectiva
+  );
+
+  const sorteo = Math.random();
+
+  if (sorteo < probabilidades.oro) return "oro";
+  if (sorteo < probabilidades.oro + probabilidades.plata) return "plata";
+  if (
+    sorteo <
+    probabilidades.oro +
+    probabilidades.plata +
+    probabilidades.bronce
+  ) return "bronce";
+
+  return null;
+}
+
+function simularDeporteExperimentalDetallado(nota, numeroPruebas, variabilidad, notaPreparada) {
+  const resultado = {
+    oros: 0,
+    platas: 0,
+    bronces: 0
+  };
+
+  const notaEfectiva = notaPreparada ?? generarNotaEfectivaExperimental(
+    nota,
+    variabilidad
+  );
+
+  for (let prueba = 0; prueba < numeroPruebas; prueba += 1) {
+    const medalla = simularUnaPruebaExperimental(notaEfectiva);
+
+    if (medalla === "oro") resultado.oros += 1;
+    if (medalla === "plata") resultado.platas += 1;
+    if (medalla === "bronce") resultado.bronces += 1;
+  }
+
+  return {
+    ...resultado,
+    notaEfectiva
+  };
+}
+
+function simularDeporteExperimental(nota, numeroPruebas, variabilidad) {
+  const resultado = simularDeporteExperimentalDetallado(
+    nota,
+    numeroPruebas,
+    variabilidad
+  );
+
+  return {
+    oros: resultado.oros,
+    platas: resultado.platas,
+    bronces: resultado.bronces
+  };
+}
+
+// Motor 2.1: único motor activo en todos los modos.
+function simularDeporte(nota, numeroPruebas, variabilidad) {
+  return simularDeporteExperimental(nota, numeroPruebas, variabilidad);
+}
+
+function calcularProbabilidadesPrueba(nota, variabilidad) {
+  return calcularProbabilidadesPruebaExperimental(nota);
+}
+
+function calcularFortunaResultadoConProbabilidades(
+  probabilidades,
+  numeroPruebas,
+  resultado
+) {
+  const puntuacionReal =
+    resultado.oros * 3 +
+    resultado.platas * 2 +
+    resultado.bronces;
+
+  const mediaPorPrueba =
+    probabilidades.oro * 3 +
+    probabilidades.plata * 2 +
+    probabilidades.bronce;
+
+  const mediaCuadradosPorPrueba =
+    probabilidades.oro * 9 +
+    probabilidades.plata * 4 +
+    probabilidades.bronce;
+
+  const varianzaPorPrueba =
+    mediaCuadradosPorPrueba -
+    Math.pow(mediaPorPrueba, 2);
+
+  const puntuacionEsperada =
+    mediaPorPrueba * numeroPruebas;
+
+  const desviacionTipica = Math.sqrt(
+    Math.max(0, varianzaPorPrueba * numeroPruebas)
+  );
+
+  const indice = desviacionTipica > 0
+    ? (puntuacionReal - puntuacionEsperada) / desviacionTipica
+    : 0;
+
+  return {
+    indice,
+    puntuacionReal,
+    puntuacionEsperada,
+    desviacionTipica,
+    ...clasificarFortuna(indice)
   };
 }
 

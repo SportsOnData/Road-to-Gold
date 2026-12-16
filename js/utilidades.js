@@ -4,6 +4,10 @@
   Funciones comunes utilizadas por varios sistemas.
 */
 
+function rutaBandera(nombre) {
+  return `assets/banderas/${String(nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '')}.png`;
+}
+
 function cargarBandera(imagen, alternativa, pais) {
   imagen.style.display = "none";
   alternativa.style.display = "grid";
@@ -22,7 +26,7 @@ function cargarBandera(imagen, alternativa, pais) {
   imagen.alt = `Bandera de ${pais.nombre}`;
 
   imagen.src =
-    `assets/banderas/${pais.nombre}.png`;
+    rutaBandera(pais.nombre);
 }
 
 function mostrarPantalla(pantallaVisible) {
@@ -35,6 +39,8 @@ function mostrarPantalla(pantallaVisible) {
   if (pantallaVisible) {
     pantallaVisible.classList.remove("oculto");
   }
+  if (typeof window.RTGHubCarrera !== "undefined") window.RTGHubCarrera.mostrar(pantallaVisible);
+  if(pantallaVisible===pantallaCarrera) RTGAnfitrion.hub();
 }
 
 function mezclar(lista) {

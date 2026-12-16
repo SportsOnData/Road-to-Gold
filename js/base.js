@@ -17,10 +17,10 @@
 const MOSTRAR_MODO_CARRERA = true;
 
 const CLAVE_CARRERA =
-  "roadToGold_estadoCarrera";
+  "rtg_c201_estadoCarrera";
 
 const CLAVE_DESAFIO_DIARIO =
-  "roadToGold_desafioDiario_v1";
+  "rtg_c201_desafioDiario_v1";
 
 const EXP_ORO = 10;
 const EXP_PLATA = 6;
@@ -42,10 +42,24 @@ const EXPERIENCIA_POR_NIVEL = {
   4: 1250,
   5: 1900,
   6: 2300,
-  7: 2700
+  7: 2700,
+  8: 3100,
+  9: 3500,
+  10: 3900
 };
 const ESTADO_INICIAL_CARRERA = {
-  version: 1,
+  version: 3,
+  potenciaInicial: "",
+  emblemCountryId: "",
+  inicioProceduralC2146: null,
+  plantillaActiva: [],
+  capacidadPlantilla: 10,
+  fasePlantillaC214: "atenas",
+  incorporacionesParisC214: [],
+  eventoSanLuis1904: null,
+  porFinGlobalesC2159: null,
+  careerSanctions: [],
+  objetivoNivel7: null,
 
   nombreDelegacion: "",
   personalizacionDelegacionDesbloqueada: false,
@@ -60,32 +74,26 @@ const ESTADO_INICIAL_CARRERA = {
   ochoParticipantesDesbloqueados: false,
   faseBetaSuperada: false,
   tutorialInicialVisto: false,
+  anfitrionPreviaVista: false,
+  anfitrionReglaVista: false,
+  legadoAnfitrion: null,
+  anfitrionDraftVisto: false,
   recompensasPendientes: [],
+  progresionC2117: {resueltas:{},ofertas:{}},
   nivel: 1,
   experiencia: 0,
   juegosDisputados: 0,
 
-  paisesDesbloqueados: [
-    "ESP",
-    "ITA",
-    "GER",
-    "BRA",
-    "AUS",
-    "AUT",
-    "JAM",
-    "KOR",
-    "ARG",
-    "BUL"
-  ],
+  paisesDesbloqueados: [],
 
   deportesDesbloqueados: [
     "atletismo",
     "natacion",
     "gimnasia",
-    "baloncesto",
-    "judo",
-    "piraguismo",
-    "escalada"
+    "ciclismo",
+    "esgrima",
+    "tenis",
+    "tiro"
   ],
 
   rerollDesbloqueado: false,
@@ -110,6 +118,11 @@ const ESTADO_INICIAL_CARRERA = {
   },
 
   historialEdiciones: [],
+
+  // Las sedes históricas se derivan de datos/sedes.js.
+  // Aquí solo guardamos las sedes sorteadas desde 2036 para que
+  // cada Carrera conserve su propia cronología futura.
+  sedesFuturas: [],
 
   medalleroTotal: {
     oros: 0,
@@ -150,6 +163,9 @@ const pantallaDeportes = document.querySelector("#pantallaDeportes");
 const pantallaJuego = document.querySelector("#pantallaJuego");
 const pantallaFinal = document.querySelector("#pantallaFinal");
 const pantallaResultados = document.querySelector("#pantallaResultados");
+const pantallaSedeCarrera = document.querySelector(
+  "#pantallaSedeCarrera"
+);
 const pantallaCeremonia = document.querySelector(
   "#pantallaCeremonia"
 );
@@ -780,6 +796,15 @@ const botonComenzarDraft = document.querySelector(
 const botonComenzarJuegos = document.querySelector(
   "#botonComenzarJuegos"
 );
+const botonEntrarCeremoniaCarrera = document.querySelector(
+  "#botonEntrarCeremoniaCarrera"
+);
+const nombreSedeCarrera = document.querySelector("#nombreSedeCarrera");
+const paisSedeCarrera = document.querySelector("#paisSedeCarrera");
+const banderaSedeCarrera = document.querySelector("#banderaSedeCarrera");
+const banderaSedeCarreraAlternativa = document.querySelector(
+  "#banderaSedeCarreraAlternativa"
+);
 const botonSiguienteDeporte = document.querySelector(
   "#botonSiguienteDeporte"
 );
@@ -797,6 +822,13 @@ const indicadorModoDraft = document.querySelector(
 
 const indicadorModoCeremonia = document.querySelector(
   "#indicadorModoCeremonia"
+);
+const solapaSedeCeremonia = document.querySelector("#solapaSedeCeremonia");
+const textoSolapaSedeCeremonia = document.querySelector("#textoSolapaSedeCeremonia");
+const paisSolapaSedeCeremonia = document.querySelector("#paisSolapaSedeCeremonia");
+const banderaSolapaSedeCeremonia = document.querySelector("#banderaSolapaSedeCeremonia");
+const banderaSolapaSedeCeremoniaAlternativa = document.querySelector(
+  "#banderaSolapaSedeCeremoniaAlternativa"
 );
 
 const indicadorModoResultados = document.querySelector(
@@ -927,14 +959,14 @@ let medalleroAcumuladoCeremonia = {
 let temporizadorRevelarCeremonia = null;
 let temporizadorAvanzarCeremonia = null;
 
-const TIEMPO_PRESENTACION_CEREMONIA = 1500;
+const TIEMPO_PRESENTACION_CEREMONIA = 800;
 const TIEMPO_LECTURA_CEREMONIA = 5500;
 
 const CLAVE_RECORD_OROS =
-  "roadToGold_recordOros_clasico";
+  "rtg_c201_recordOros_clasico";
 
 const CLAVE_RECORD_MEDALLAS =
-  "roadToGold_recordMedallas_clasico";
+  "rtg_c201_recordMedallas_clasico";
 
 
 const botonVolverResultados = document.querySelector(
